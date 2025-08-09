@@ -117,7 +117,7 @@ CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
   for (int index = 0; index < RATCAN_Queue_Size; index++){
     int mindex = (index+msgQueuePointer) % RATCAN_Queue_Size;
     if (msgQueueFlags[mindex]){
-      if (msgQueue[mindex].can_id == Id){
+      if ((msgQueue[mindex].can_id & Mask) == Id){
         foundread = mindex;
       }
       
@@ -169,7 +169,7 @@ CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
     //delay(100);
 
     //If it is what we want, we break
-    if (newFrame.can_id == Id){
+    if ((newFrame.can_id & Mask)== Id){
       break;
     }
     //Otherwise we add it to the queue
@@ -229,11 +229,11 @@ bool RATCAN::available(){
   #endif
 }
 
-bool RATCAN::availableFrom(uint32_t Id){
+bool RATCAN::availableFrom(uint32_t Id, uint32_t Mask){
   //Check if a message exists
   for (int index = 0; index < RATCAN_Queue_Size; index++){
     if (msgQueueFlags[index]){
-      if (msgQueue[index].can_id == Id){
+      if ((msgQueue[index].can_id & Mask) == Id){
         return true;
       }
     }
