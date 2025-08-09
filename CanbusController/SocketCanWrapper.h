@@ -13,7 +13,9 @@
 #include <linux/can.h>
 #include <linux/can/raw.h>
 
-typedef struct can_frame CANFrame;
+#include "GenericCan.h"
+
+typedef struct can_frame internalcanframe;
 #define CAN_REQUEST CAN_RTR_FLAG
 
 class WrappedCANBus {
@@ -29,6 +31,17 @@ class WrappedCANBus {
 
         CANFrame readMSG();
         int writeMSG(uint32_t IdAndFlags, const char* data, uint8_t length);
+
+        CANFrame readMSG() override;
+        CANFrame readMSGFrom(uint32_t Id, uint32_t Mask) override;
+        CANFrame readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms) override;
+
+        int writeMSG(uint32_t IdAndFlags, const char* data, uint8_t length) override;
+
+        void clearBuffer() override;
+
+        bool available() override;
+        bool availableFrom(uint32_t Id, uint32_t Mask) override;
 
         ~WrappedCANBus();
 };

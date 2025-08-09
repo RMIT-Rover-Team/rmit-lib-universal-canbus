@@ -2,13 +2,13 @@
 
 #define CanDataLength 8
 
-struct can_frame {
+struct kcan_frame {
   uint32_t can_id;
   uint8_t can_dlc;
   char data[CanDataLength];
 };
 
-typedef struct can_frame CANFrame;
+typedef struct kcan_frame CANFrame;
 
 #define MASK_ALL 0xffffffff
 
