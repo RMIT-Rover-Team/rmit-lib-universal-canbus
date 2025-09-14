@@ -1,14 +1,18 @@
 #pragma once
 
-#define CanDataLength 8
+#ifdef __linux__
+  #include <linux/can.h>
+  typedef struct can_frame CANFrame;
 
-struct kcan_frame {
-  uint32_t can_id;
-  uint8_t can_dlc;
-  char data[CanDataLength];
-};
-
-typedef struct kcan_frame CANFrame;
+#else
+  #define CanDataLength 8
+  struct kcan_frame {
+    uint32_t can_id;
+    uint8_t can_dlc;
+    char data[CanDataLength];
+  };
+  typedef struct kcan_frame CANFrame;
+#endif
 
 #define MASK_ALL 0xffffffff
 
