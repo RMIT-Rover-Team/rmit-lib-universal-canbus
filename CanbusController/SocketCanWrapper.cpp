@@ -26,26 +26,21 @@ WrappedCANBus::WrappedCANBus(const char* interfaceName){
 
 }
 
-void print_frame_data(const char* label, const unsigned char* data) {
-    printf("%s: ", label);
-    for (int i = 0; i < sizeof(struct can_frame); ++i) {
-        printf("%02X ", data[i]);
-    }
-    printf("\n");
-}
-
 CANFrame WrappedCANBus::readFromSocket() {
     CANFrame temp_frame;
-    int nbytes = read(s, &temp_frame, sizeof(struct can_frame));
+    int nbytes = read(s, &temp_frame, sizeof(CANFrame));
 
     if (nbytes < 0) {
         perror("Socket Read Error");
         return {}; // Return empty frame on error
     }
-    if (nbytes < sizeof(struct can_frame)) {
+    if (nbytes < sizeof(CANFrame)) {
         fprintf(stderr, "Incomplete CAN frame read from socket\n");
         return {};
     }
+
+    temp_frame.can_id &= 0xFFF;
+
     return temp_frame;
 }
 
@@ -60,14 +55,14 @@ CANFrame WrappedCANBus::readMSG() {
 }
 
 int WrappedCANBus::writeMSG(uint32_t IdAndFlags, const char* data, uint8_t length) {
-    struct can_frame local_frame;
+    CANFrame local_frame;
     local_frame.can_id = IdAndFlags;
     local_frame.can_dlc = (length > 8) ? 8: length; //We only support 8 byte packets
 
     memset(local_frame.data, 0, 8);
     memcpy(local_frame.data, data, length);
 
-    return write(s, &local_frame, sizeof(struct can_frame)) != sizeof(struct can_frame);
+    return write(s, &local_frame, sizeof(CANFrame)) != sizeof(CANFrame);
 }
 
 CANFrame WrappedCANBus::readMSGFrom(uint32_t Id, uint32_t Mask) {
@@ -157,7 +152,7 @@ void WrappedCANBus::clearBuffer() {
     int flags = fcntl(s, F_GETFL, 0);
     if (flags == -1) return;
     fcntl(s, F_SETFL, flags | O_NONBLOCK);
-    while (read(s, &frame, sizeof(struct can_frame)) > 0);
+    while (read(s, &frame, sizeof(CANFrame)) > 0);
     fcntl(s, F_SETFL, flags);
 }
 

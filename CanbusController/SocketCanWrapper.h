@@ -17,8 +17,9 @@
 
 #include "GenericCan.h"
 
-typedef struct can_frame CANFrame;
 #define CAN_REQUEST CAN_RTR_FLAG
+
+typedef struct kcan_frame CANFrame;
 
 class WrappedCANBus: public GenericCan {
     private:
