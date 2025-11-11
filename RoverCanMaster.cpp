@@ -213,6 +213,7 @@ std::pair<ReceivedState, float> RoverCanMaster::GetMotorSpeed(uint8_t destID, in
 }
 
 std::pair<Datapoint, float> RoverCanMaster::BroadcastDataPoint() {
+
     CANFrame receivedMSG = can.readMSG();
 
     Datapoint datapoint;
@@ -225,7 +226,7 @@ std::pair<Datapoint, float> RoverCanMaster::BroadcastDataPoint() {
 }
 
 std::pair<Datapoint, float> RoverCanMaster::RequestDataPoint(int stream_id, int channel_id) {
-    uint16_t broadcast_can_id = generateCanID(MASTER_CAN_ID, 1);
+    uint16_t broadcast_can_id = generateCanID(this->myID, destID);
     char data[8] = {0};
 
     uint8_t command_id = 0x8;
