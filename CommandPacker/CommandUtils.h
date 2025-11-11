@@ -5,11 +5,6 @@
 #define maximumCommandLength 8
 #define dataStartIndex 0;
 
-#define CMD_SET_MOTOR_POS 0x01
-#define CMD_GET_MOTOR_POS 0x02
-#define CMD_CALIBRATE_MOTOR 0x03
-#define CMD_STOP 0x04
-#define CMD_ESTOP 0x05
 
 //Command Structure
 // Byte 0-1 - Return Address

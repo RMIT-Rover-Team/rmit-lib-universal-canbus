@@ -1,4 +1,4 @@
-#include "../CanbusController/SocketCanWrapper.h"
+#include "../CanbusController/GenericCan.h"
 #include <iostream>
 #include <array>
 #include <map>
@@ -38,18 +38,21 @@ typedef enum {
 
 class SocketCanSlave {
 public:
-    SocketCanSlave(uint8_t slave_id, WrappedCANBus& can_bus)
-        : m_slave_id(slave_id), can(can_bus) {
+    SocketCanSlave(uint8_t slave_id, GenericCan& can_bus) {
         std::cout << "CAN Slave initialized with ID: " << static_cast<int>(m_slave_id) << std::endl;
 
-        handleCommand[0x0] = &handleEStop;
-        handleCommand[0x1] = &handleCalibrate;
-        handleCommand[0x2] = &handleSetMotorPosition;
-        handleCommand[0x3] = &handleSetMotorSpeed;
-        handleCommand[0x4] = &handleToggleState;
-        handleCommand[0x5] = &handleGetMotorPosition;
-        handleCommand[0x6] = &handleGetMotorSpeed;
-        handleCommand[0x8] = &handleRequestDataPoint;
+        //Set up everything
+        this->m_slave_id = slave_id;
+        this->can = can_bus;
+
+        this->handleCommand[0x0] = &handleEStop;
+        this->handleCommand[0x1] = &handleCalibrate;
+        this->handleCommand[0x2] = &handleSetMotorPosition;
+        this->handleCommand[0x3] = &handleSetMotorSpeed;
+        this->handleCommand[0x4] = &handleToggleState;
+        this->handleCommand[0x5] = &handleGetMotorPosition;
+        this->handleCommand[0x6] = &handleGetMotorSpeed;
+        this->handleCommand[0x8] = &handleRequestDataPoint;
     }
 
     void listen() {
@@ -85,10 +88,9 @@ private:
         return canID;
     }
 
-    std::pair<uint8_t, uint8_t> parseCanID(uint16_t can_id) {
+    void parseCanID(uint16_t can_id, uint8_t* dest_id, uint8_t* source_id) {
         uint8_t dest_id = (can_id >> 6) & 0x3f;
         uint8_t source_id = can_id & 0x3f;
-        return {dest_id, source_id};
     }
 
     void (*handleCommand[9])(SocketCanSlave*, CANFrame&, uint8_t);
