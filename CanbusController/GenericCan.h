@@ -1,4 +1,5 @@
 #pragma once
+#include <stdint.h>
 
 #define CanDataLength 8
 struct kcan_frame {

@@ -6,7 +6,7 @@
 // fix reads to actually work properly instead of just reading every output.
 
 #include "RoverCanMaster.h"
-#include "CanbusController/GenericCan.h";
+#include "CanbusController/GenericCan.h"
 #include "CommandPacker/CommandUtils.h"
 #include <iostream>
 #include <utility>
@@ -15,10 +15,8 @@
 #include <stdint.h>
 
 
-RoverCanMaster::RoverCanMaster(GenericCan& myCan, uint8_t myID){
-    this->can = myCan;
-    this->myId = myID;
-    this->identifierCounter = 0;
+RoverCanMaster::RoverCanMaster(GenericCan& myCan, uint8_t myID)
+    : can(myCan), myID(myID), identifierCounter(0) {
 }
 
 
@@ -40,32 +38,32 @@ bool RoverCanMaster::EStop(uint8_t destID) {
     uint8_t identifier_id = this->identifierCounter++;
 
     myCommand.addUInt8( ((command_id & 0x4) << 4) | (identifier_id & 0x4) );
-    can.writeMSG(broadcast_can_id, myCommand.getBuffer(), myCommand.getBufferLength());
+    can.writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 
     // READ MSG
-    myCommand.clearBuffer();
+    myCommand.clearCommand();
     uint16_t expected_response_can_id = generateCanID(destID, this->myID);
 
     CANFrame receivedMSG = can.readMSGFrom(expected_response_can_id, 0xffffffff); // Netmask all 1s to make sure we get any
     memcpy(myCommand.getBuffer(),receivedMSG.data,8);
 
-    myCommand.getNextUInt8(); // Command Byte
+    myCommand.getNextUint8(); // Command Byte
 
-    return myCommand.getNextUInt8(); // State Byte
+    return myCommand.getNextUint8(); // State Byte
 }   
 
 
-bool RoverCanMaster::Calibrate(int motor_id) {
+bool RoverCanMaster::Calibrate(uint8_t destID, int motor_id) {
     Command myCommand;
 
     // WRITE MSG
-    uint16_t broadcast_can_id = generateCanID(Mthis->myID, destID);
+    uint16_t broadcast_can_id = generateCanID(this->myID, destID);
 
     uint8_t command_id = 0x1;
     uint8_t identifier_id = this->identifierCounter++;
 
     myCommand.addUInt8( ((command_id & 0x4) << 4) | (identifier_id & 0x4) );
-    can.writeMSG(broadcast_can_id, myCommand.getBuffer(), myCommand.getBufferLength());
+    can.writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 
     // READ MSG
     uint16_t expected_response_can_id = generateCanID(destID, this->myID);
@@ -73,16 +71,16 @@ bool RoverCanMaster::Calibrate(int motor_id) {
     CANFrame receivedMSG = can.readMSGFrom(expected_response_can_id, 0xffffffff); // Netmask all 1s to make sure we get any
     memcpy(myCommand.getBuffer(),receivedMSG.data,8);
 
-    myCommand.getNextUInt8(); // Command Byte
+    myCommand.getNextUint8(); // Command Byte
 
-    return myCommand.getNextUInt8(); // State Byte
+    return myCommand.getNextUint8(); // State Byte
 }
 
 ReceivedState RoverCanMaster::SetMotorPosition(uint8_t destID, int motor_id, float position) {
     Command myCommand;
 
     // WRITE MSG
-    uint16_t broadcast_can_id = generateCanID(Mthis->myID, destID);
+    uint16_t broadcast_can_id = generateCanID(this->myID, destID);
 
     uint8_t command_id = 0x2;
     uint8_t identifier_id = this->identifierCounter++;
@@ -90,7 +88,7 @@ ReceivedState RoverCanMaster::SetMotorPosition(uint8_t destID, int motor_id, flo
     myCommand.addUInt8( ((command_id & 0x4) << 4) | (identifier_id & 0x4) );
     myCommand.addUInt8( ((motor_id & 0x4) << 4) | (0 & 0x4) );
     myCommand.addFloat(position);
-    can.writeMSG(broadcast_can_id, myCommand.getBuffer(), myCommand.getBufferLength());
+    can.writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 
     // READ MSG
     uint16_t expected_response_can_id = generateCanID(destID, this->myID);
@@ -98,8 +96,8 @@ ReceivedState RoverCanMaster::SetMotorPosition(uint8_t destID, int motor_id, flo
     CANFrame receivedMSG = can.readMSGFrom(expected_response_can_id, 0xffffffff); // Netmask all 1s to make sure we get any
     memcpy(myCommand.getBuffer(),receivedMSG.data,8);
 
-    myCommand.getNextUInt8(); // Command Byte
-    myCommand.getNextUInt8(); // Motor ID Byte
+    myCommand.getNextUint8(); // Command Byte
+    myCommand.getNextUint8(); // Motor ID Byte
 
     ReceivedState received_state = convertReceivedState(receivedMSG);
     return received_state;
@@ -117,7 +115,7 @@ ReceivedState RoverCanMaster::SetMotorSpeed(uint8_t destID, int motor_id, float 
     myCommand.addUInt8( ((command_id & 0x4) << 4) | (identifier_id & 0x4) );
     myCommand.addUInt8( ((motor_id & 0x4) << 4) | (0 & 0x4) );
     myCommand.addFloat(speed);
-    can.writeMSG(broadcast_can_id, myCommand.getBuffer(), myCommand.getBufferLength());
+    can.writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 
     // READ MSG
     uint16_t expected_response_can_id = generateCanID(destID, this->myID);
@@ -125,8 +123,8 @@ ReceivedState RoverCanMaster::SetMotorSpeed(uint8_t destID, int motor_id, float 
     CANFrame receivedMSG = can.readMSGFrom(expected_response_can_id, 0xffffffff); // Netmask all 1s to make sure we get any
     memcpy(myCommand.getBuffer(),receivedMSG.data,8);
 
-    myCommand.getNextUInt8(); // Command Byte
-    myCommand.getNextUInt8(); // Motor ID Byte
+    myCommand.getNextUint8(); // Command Byte
+    myCommand.getNextUint8(); // Motor ID Byte
 
     ReceivedState received_state = convertReceivedState(receivedMSG);
     return received_state;
@@ -143,7 +141,7 @@ ReceivedState RoverCanMaster::ToggleState(uint8_t destID, int motor_id, bool tog
 
     myCommand.addUInt8( ((command_id & 0x4) << 4) | (identifier_id & 0x4) );
     myCommand.addUInt8( ((motor_id & 0x4) << 4) | (toggle_state & 0x4) );
-    can.writeMSG(broadcast_can_id, myCommand.getBuffer(), myCommand.getBufferLength());
+    can.writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 
     // READ MSG
     uint16_t expected_response_can_id = generateCanID(destID, this->myID);
@@ -151,8 +149,8 @@ ReceivedState RoverCanMaster::ToggleState(uint8_t destID, int motor_id, bool tog
     CANFrame receivedMSG = can.readMSGFrom(expected_response_can_id, 0xffffffff); // Netmask all 1s to make sure we get any
     memcpy(myCommand.getBuffer(),receivedMSG.data,8);
 
-    myCommand.getNextUInt8(); // Command Byte
-    myCommand.getNextUInt8(); // Motor ID Byte
+    myCommand.getNextUint8(); // Command Byte
+    myCommand.getNextUint8(); // Motor ID Byte
 
     ReceivedState received_state = convertReceivedState(receivedMSG);
     return received_state;
@@ -169,7 +167,7 @@ std::pair<ReceivedState, float> RoverCanMaster::GetMotorPosition(uint8_t destID,
 
     myCommand.addUInt8( ((command_id & 0x4) << 4) | (identifier_id & 0x4) );
     myCommand.addUInt8( ((motor_id & 0x4) << 4) | (0 & 0x4) );
-    can.writeMSG(broadcast_can_id, myCommand.getBuffer(), myCommand.getBufferLength());
+    can.writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 
     // READ MSG
     uint16_t expected_response_can_id = generateCanID(destID, this->myID);
@@ -177,10 +175,11 @@ std::pair<ReceivedState, float> RoverCanMaster::GetMotorPosition(uint8_t destID,
     CANFrame receivedMSG = can.readMSGFrom(expected_response_can_id, 0xffffffff); // Netmask all 1s to make sure we get any
     memcpy(myCommand.getBuffer(),receivedMSG.data,8);
 
-    myCommand.getNextUInt8(); // Command Byte
-    myCommand.getNextUInt8(); // Motor ID Byte
+    myCommand.getNextUint8(); // Command Byte
+    myCommand.getNextUint8(); // Motor ID Byte
 
     float received_position = myCommand.getNextFloat();
+    ReceivedState received_state = convertReceivedState(receivedMSG);
 
     return {received_state, received_position};
 }
@@ -196,7 +195,7 @@ std::pair<ReceivedState, float> RoverCanMaster::GetMotorSpeed(uint8_t destID, in
 
     myCommand.addUInt8( ((command_id & 0x4) << 4) | (identifier_id & 0x4) );
     myCommand.addUInt8( ((motor_id & 0x4) << 4) | (0 & 0x4) );
-    can.writeMSG(broadcast_can_id, myCommand.getBuffer(), myCommand.getBufferLength());
+    can.writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 
     // READ MSG
     uint16_t expected_response_can_id = generateCanID(destID, this->myID);
@@ -204,10 +203,11 @@ std::pair<ReceivedState, float> RoverCanMaster::GetMotorSpeed(uint8_t destID, in
     CANFrame receivedMSG = can.readMSGFrom(expected_response_can_id, 0xffffffff); // Netmask all 1s to make sure we get any
     memcpy(myCommand.getBuffer(),receivedMSG.data,8);
 
-    myCommand.getNextUInt8(); // Command Byte
-    myCommand.getNextUInt8(); // Motor ID Byte
+    myCommand.getNextUint8(); // Command Byte
+    myCommand.getNextUint8(); // Motor ID Byte
 
     float received_speed = myCommand.getNextFloat();
+    ReceivedState received_state = convertReceivedState(receivedMSG);
 
     return {received_state, received_speed};
 }
@@ -225,12 +225,11 @@ std::pair<Datapoint, float> RoverCanMaster::BroadcastDataPoint() {
     return {datapoint, received_data};
 }
 
-std::pair<Datapoint, float> RoverCanMaster::RequestDataPoint(int stream_id, int channel_id) {
+std::pair<Datapoint, float> RoverCanMaster::RequestDataPoint(uint8_t destID,int stream_id, int channel_id) {
     uint16_t broadcast_can_id = generateCanID(this->myID, destID);
     char data[8] = {0};
 
     uint8_t command_id = 0x8;
-    uint8_t stream_id = stream_id;
     
     data[0] = (command_id << 4) | stream_id;
     data[1] = (channel_id & 0x0f) << 4;

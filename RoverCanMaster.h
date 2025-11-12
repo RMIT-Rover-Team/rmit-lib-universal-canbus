@@ -1,5 +1,5 @@
 #pragma once
-#include "CanbusController/GenericCan.h";
+#include "CanbusController/GenericCan.h"
 #include "CommandPacker/CommandUtils.h"
 #include <iostream>
 #include <utility>
@@ -38,16 +38,17 @@ class RoverCanMaster {
 
 
     public:
+        RoverCanMaster(GenericCan& myCan, uint8_t myID);
+
         bool EStop(uint8_t destID);
         bool Calibrate(uint8_t destID,int motor_id);
         ReceivedState SetMotorPosition(uint8_t destID, int motor_id, float position);
         ReceivedState SetMotorSpeed(uint8_t destID, int motor_id, float speed);
         ReceivedState ToggleState(uint8_t destID, int motor_id, bool toggle_state);
-        std::pair<ReceivedState, float> GetMotorPosition(uint8_t destID, int motor_id)
+        std::pair<ReceivedState, float> GetMotorPosition(uint8_t destID, int motor_id);
         std::pair<ReceivedState, float> GetMotorSpeed(uint8_t destID, int motor_id);
         std::pair<Datapoint, float> BroadcastDataPoint();
-        std::pair<Datapoint, float> RequestDataPoint(int stream_id, int channel_id);
+        std::pair<Datapoint, float> RequestDataPoint(uint8_t destID,int stream_id, int channel_id);
 
-        RoverCanMaster(GenericCan& myCan, uint8_t myID);
 
 };

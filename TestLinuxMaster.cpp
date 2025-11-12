@@ -3,7 +3,7 @@
 #include "CanbusController/SocketCanWrapper.h"
 
 int main(){
-    WrappedCanBus myCan("can0");
+    WrappedCANBus myCan("can0");
 
     RoverCanMaster myMaster(myCan, MASTER_CAN_ID);
 }
