@@ -1,7 +1,10 @@
 testMaster:
-	@g++ -o TestLinuxMaster TestLinuxMaster.cpp RoverCanMaster.cpp CanbusController/SocketCanWrapper.cpp CommandPacker/CommandUtils.cpp CommandPacker/Hermes.cpp -I. -I./CanbusController -I./Command
+	@g++ -o TestLinuxMaster TestLinuxMaster.cpp RoverCanMaster.cpp CanbusController/SocketCanWrapper.cpp CommandPacker/CommandUtils.cpp CommandPacker/Hermes.cpp -I. -I./CanbusController -I./CommandPacker
 
-all: testMaster
+testSlave:
+	@g++ -o TestLinuxSlave TestLinuxSlave.cpp RoverCanSlave.cpp CanbusController/SocketCanWrapper.cpp CommandPacker/CommandUtils.cpp CommandPacker/Hermes.cpp -I. -I./CanbusController -I./CommandPacker
+
+all: testMaster testSlave
 
 clean:
 	@rm -f TestLinuxMaster

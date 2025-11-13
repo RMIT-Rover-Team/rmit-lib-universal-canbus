@@ -1,80 +1,51 @@
-#include "../CanbusController/GenericCan.h"
+#include "RoverCanSlave.h"
+#include "CanbusController/GenericCan.h"
+#include "CommandPacker/CommandUtils.h"
 #include <iostream>
 #include <array>
 #include <map>
 #include <cstring>
 #include <tuple>
 
-typedef void (*CanCommandHandler)(const uint8_t* payload);
 
-struct MotorState {
-    float position = 0.0f;
-    float speed = 0.0f;
-    bool is_enabled = false;
-    bool is_calibrated = false;
-    bool has_error = false;
-};
 
-namespace CommandByteLayout {
-    constexpr uint8_t MOTOR_ID_POS = 4; 
-    constexpr uint8_t STATE_BIT_POS = 3;
-    constexpr uint8_t ERROR_FLAG_POS = 3;
-    constexpr uint8_t UNCALIBRATED_FLAG_POS = 2;
-    constexpr uint8_t TOGGLE_FLAG_POS = 1;
+SocketCanSlave::SocketCanSlave(uint8_t slave_id, GenericCan& can_bus) {
+    std::cout << "CAN Slave initialized with ID: " << static_cast<int>(m_slave_id) << std::endl;
+
+    //Set up everything
+    this->m_slave_id = slave_id;
+    this->can = can_bus;
+
+    this->handleCommand[0x0] = &handleEStop;
+    this->handleCommand[0x1] = &handleCalibrate;
+    this->handleCommand[0x2] = &handleSetMotorPosition;
+    this->handleCommand[0x3] = &handleSetMotorSpeed;
+    this->handleCommand[0x4] = &handleToggleState;
+    this->handleCommand[0x5] = &handleGetMotorPosition;
+    this->handleCommand[0x6] = &handleGetMotorSpeed;
+    this->handleCommand[0x8] = &handleRequestDataPoint;
 }
 
-typedef enum {
-    CMD_ESTOP               = 0x0,
-    CMD_CALIBRATE_RESET     = 0x1,
-    CMD_SET_MOTOR_POSITION  = 0x2,
-    CMD_SET_MOTOR_SPEED     = 0x3,
-    CMD_TOGGLE_STATE        = 0x4,
-    CMD_GET_MOTOR_POSITION  = 0x5,
-    CMD_GET_MOTOR_SPEED     = 0x6,
-    CMD_BROADCAST_DATAPOINT = 0x7,
-    CMD_REQUEST_DATAPOINT   = 0x8
-} CommandID;
+void SocketCanSlave::listen() {
+    std::cout << "Slave is listening for messages..." << std::endl;
+    while (true) {
+        CANFrame receivedMSG = can.readMSG();
 
+        char receivedCommand = {0};
+        receivedCommand = receivedMSG.data[0];
+        receivedCommand = (receivedCommand & 0xF0) >> 4;
 
-class SocketCanSlave {
-public:
-    SocketCanSlave(uint8_t slave_id, GenericCan& can_bus) {
-        std::cout << "CAN Slave initialized with ID: " << static_cast<int>(m_slave_id) << std::endl;
-
-        //Set up everything
-        this->m_slave_id = slave_id;
-        this->can = can_bus;
-
-        this->handleCommand[0x0] = &handleEStop;
-        this->handleCommand[0x1] = &handleCalibrate;
-        this->handleCommand[0x2] = &handleSetMotorPosition;
-        this->handleCommand[0x3] = &handleSetMotorSpeed;
-        this->handleCommand[0x4] = &handleToggleState;
-        this->handleCommand[0x5] = &handleGetMotorPosition;
-        this->handleCommand[0x6] = &handleGetMotorSpeed;
-        this->handleCommand[0x8] = &handleRequestDataPoint;
-    }
-
-    void listen() {
-        std::cout << "Slave is listening for messages..." << std::endl;
-        while (true) {
-            CANFrame receivedMSG = can.readMSG();
-
-            char receivedCommand = {0};
-            receivedCommand = receivedMSG.data[0];
-            receivedCommand = (receivedCommand & 0xF0) >> 4;
-
-            if (receivedCommand > 0x8) {
-                std::cerr << "Warning: received unknown command, 0x" << std::hex << (int)receivedCommand << std::endl;
-            }
-
-            uint8_t dest_id;
-            uint8_t source_id;
-            std::tie(dest_id, source_id) = parseCanID(receivedMSG.can_id);
-
-            (*handleCommand[receivedCommand]) (this, receivedMSG, source_id);
+        if (receivedCommand > 0x8) {
+            std::cerr << "Warning: received unknown command, 0x" << std::hex << (int)receivedCommand << std::endl;
         }
+
+        uint8_t dest_id;
+        uint8_t source_id;
+        std::tie(dest_id, source_id) = parseCanID(receivedMSG.can_id);
+
+        (*handleCommand[receivedCommand]) (this, receivedMSG, source_id);
     }
+}
 
 private:    
     uint8_t m_slave_id;
