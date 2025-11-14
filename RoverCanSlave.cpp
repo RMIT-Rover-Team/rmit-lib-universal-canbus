@@ -9,7 +9,7 @@
 
 
 
-SocketCanSlave::SocketCanSlave(uint8_t slave_id, GenericCan& can_bus) {
+RoverCanSlave::RoverCanSlave(uint8_t slave_id, GenericCan& can_bus) {
     std::cout << "CAN Slave initialized with ID: " << static_cast<int>(m_slave_id) << std::endl;
 
     //Set up everything
@@ -26,7 +26,7 @@ SocketCanSlave::SocketCanSlave(uint8_t slave_id, GenericCan& can_bus) {
     this->handleCommand[0x8] = &handleRequestDataPoint;
 }
 
-void SocketCanSlave::listen() {
+void RoverCanSlave::listen() {
     std::cout << "Slave is listening for messages..." << std::endl;
     while (true) {
         CANFrame receivedMSG = can.readMSG();
@@ -46,6 +46,27 @@ void SocketCanSlave::listen() {
         (*handleCommand[receivedCommand]) (this, receivedMSG, source_id);
     }
 }
+
+void RoverCanSlave::broadcastDP(int streamID, int channelID, double value){
+    Command myCommand;
+
+    const uint8_t command_id = 0x7;
+
+    uint16_t broadcast_can_id = generateCanID(m_slave_id, 0xFF); // Broadcast to all
+
+    //Add Command and Stream
+    myCommand.addUInt8( ((command_id & 0x4) << 4) | (streamID & 0x4) );
+
+    // Add channel ID
+    myCommand.addUInt8( ((channelID & 0x4) << 4) | (0 & 0x4) );
+
+    //Add data point
+    myCommand.addFloat(value);
+
+    can.writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
+
+}
+
 
 private:    
     uint8_t m_slave_id;

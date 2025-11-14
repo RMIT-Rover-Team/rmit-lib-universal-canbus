@@ -200,7 +200,7 @@ std::pair<ReceivedState, float> RoverCanMaster::GetMotorSpeed(uint8_t destID, in
     // READ MSG
     uint16_t expected_response_can_id = generateCanID(destID, this->myID);
 
-    CANFrame receivedMSG = can.readMSGFrom(expected_response_can_id, 0xffffffff); // Netmask all 1s to make sure we get any
+    CANFrame receivedMSG = can.readMSGFrom(expected_response_can_id, 0xffff); // Netmask all 1s to make sure we get any
     memcpy(myCommand.getBuffer(),receivedMSG.data,8);
 
     myCommand.getNextUint8(); // Command Byte
@@ -214,7 +214,8 @@ std::pair<ReceivedState, float> RoverCanMaster::GetMotorSpeed(uint8_t destID, in
 
 std::pair<Datapoint, float> RoverCanMaster::BroadcastDataPoint() {
 
-    CANFrame receivedMSG = can.readMSG();
+    //Mask for upper 6 bits matching all 1s
+    CANFrame receivedMSG = can.readMSGFrom(0x0fc0, 0x0fc0);
 
     Datapoint datapoint;
     datapoint.stream_id = (receivedMSG.data[0] & 0x0f) << 4;

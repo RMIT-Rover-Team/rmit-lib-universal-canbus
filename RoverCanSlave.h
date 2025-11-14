@@ -7,7 +7,6 @@
 #include <cstring>
 #include <tuple>
 
-typedef void (*CanCommandHandler)(const uint8_t* payload);
 
 struct MotorState {
     float position = 0.0f;
@@ -38,12 +37,22 @@ typedef enum {
 } CommandID;
 
 
-class SocketCanSlave {
+class RoverCanSlave {
 public:
-    SocketCanSlave(uint8_t slave_id, GenericCan& can_bus);
+    RoverCanSlave(uint8_t slave_id, GenericCan& can_bus);
 
     void listen();
-    void broadcastDP(int streamID, int channelID);
+    void broadcastDP(int streamID, int channelID, double value);
+
+    // Function pointers for command handlers   
+    void (*handleEStop)() = &RoverCanSlave::handleSimpleCall;
+    void (*handleCalibrate)(int motor_id) = &RoverCanSlave::handleSimpleCall;
+    void (*handleSetMotorPosition)(int motor_id, double position) = &RoverCanSlave::handleSetFloatType;
+    void (*handleSetMotorSpeed)(int motor_id, double speed) = &RoverCanSlave::handleSetFloatType;
+    double (*handleGetMotorPosition)(int motor_id) = &RoverCanSlave::handleGetFloatType;
+    double (*handleGetMotorSpeed)(int motor_id) = &RoverCanSlave::handleGetFloatType;
+    void (*handleToggleState)(int motor_id, uint8_t state) = &RoverCanSlave::handleSetter;
+    double (*handleRequestDataPoint)(int streamID, int channelID) = &RoverCanSlave::handleRequest;
 
 private:    
     uint8_t m_slave_id;
@@ -53,24 +62,13 @@ private:
     uint16_t generateCanID(uint8_t source, uint8_t dest);
     void parseCanID(uint16_t can_id, uint8_t* dest_id, uint8_t* source_id);
 
-    void (*handleCommand[9])(SocketCanSlave*, CANFrame&, uint8_t);
 
     //Dummy handlers for uninitialised commands
     static void handleSimpleCall();
     static void handleSetFloatType(double in);
-    static double handleGetFloatType();
+    static double handleGetFloatType() = 0;
     static void handleSetter(uint8_t setV);
-    static void handleRequest(int streamID, int channelID)
-    
-    // Internal Command Handlers
-    static void handleEStop(SocketCanSlave* instance, CANFrame& msg, uint8_t master_id);
-    static void handleCalibrate(SocketCanSlave* instance, CANFrame& msg, uint8_t master_id);
-    static void handleSetMotorPosition(SocketCanSlave* instance, CANFrame& msg, uint8_t master_id);
-    static void handleSetMotorSpeed(SocketCanSlave* instance, CANFrame& msg, uint8_t master_id);
-    static void handleToggleState(SocketCanSlave* instance, CANFrame& msg, uint8_t master_id);
-    static void handleGetMotorPosition(SocketCanSlave* instance, CANFrame& msg, uint8_t master_id);
-    static void handleGetMotorSpeed(SocketCanSlave* instance, CANFrame& msg, uint8_t master_id);
-    static void handleRequestDataPoint(SocketCanSlave* instance, CANFrame& msg, uint8_t master_id);
+    static double handleRequest(int streamID, int channelID) = 0;
 
     void sendSimpleAck(uint8_t command_identifier_byte, uint8_t master_id);
     
