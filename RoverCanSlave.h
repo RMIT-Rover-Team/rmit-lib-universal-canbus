@@ -2,9 +2,10 @@
 #include "CanbusController/GenericCan.h"
 #include "CommandPacker/CommandUtils.h"
 #include <iostream>
-#include <map>
 #include <cstring>
 
+
+const int num_motors = 4;
 
 struct MotorState {
     float position = 0.0f;

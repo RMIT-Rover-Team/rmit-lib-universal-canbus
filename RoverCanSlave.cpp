@@ -2,7 +2,6 @@
 #include "CanbusController/GenericCan.h"
 #include "CommandPacker/CommandUtils.h"
 #include <iostream>
-#include <map>
 #include <cstring>
 
 
@@ -69,7 +68,7 @@ class RoverCanSlave {
     private:    
         uint8_t m_slave_id;
         WrappedCANBus& can;
-        std::map<int, MotorState> m_motors; // state for each motor_id.
+        MotorState m_motors[num_motors]; // state for each motor_id.
 
         uint16_t generateCanID(uint8_t source, uint8_t dest) {
             uint16_t canID = 0;
@@ -86,12 +85,12 @@ class RoverCanSlave {
         void (*handleCommand[9])(RoverCanSlave*, CANFrame&, uint8_t);
         
         static void handleEStop(RoverCanSlave* instance, CANFrame& msg, uint8_t master_id) {
-            for (auto& pair : instance->m_motors) {
-                pair.second.is_enabled = false;
-                pair.second.speed = 0.0f;
+            for (int i = 0; i < num_motors; i++) {
+                instance->m_motors[i].is_enabled = false;
+                instance->m_motors[i].speed = 0.0f;
             }
 
-            instance->sendSimpleAck(msg.data[0], master_id);
+            instance->sendAck(msg.data[0], master_id);
         }
 
         static void handleCalibrate(RoverCanSlave* instance, CANFrame& msg, uint8_t master_id) {
@@ -104,7 +103,7 @@ class RoverCanSlave {
             instance->m_motors[motor_id].position = 0.0;
             
             // true
-            instance->sendSimpleAck(msg.data[0], master_id);
+            instance->sendAck(msg.data[0], master_id);
         }
 
         static void handleSetMotorPosition(RoverCanSlave* instance, CANFrame& msg, uint8_t master_id) {
@@ -147,7 +146,7 @@ class RoverCanSlave {
                 response_payload[1] |= (0x01 << 1);
             }
 
-            instance->can.writeMSG(response_can_id, response_payload.data(), response_payload.size());
+            instance->can.writeMSG(response_can_id, response_payload, sizeof(response_payload));
         }
 
         static void handleGetMotorPosition(RoverCanSlave* instance, CANFrame& msg, uint8_t master_id) {
@@ -184,15 +183,15 @@ class RoverCanSlave {
             // Copy float data into payload
             memcpy(&response_payload[2], &data_value, sizeof(float));
             
-            instance->can.writeMSG(response_can_id, response_payload.data(), response_payload.size());
+            instance->can.writeMSG(response_can_id, response_payload, sizeof(response_payload));
         }
 
-        void sendSimpleAck(uint8_t command_identifier_byte, uint8_t master_id) {
+        void sendAck(uint8_t command_identifier_byte, uint8_t master_id) {
             uint16_t response_can_id = generateCanID(m_slave_id, master_id);
             char response_payload[8] = {0};
             response_payload[0] = command_identifier_byte;
             response_payload[1] = 0xff;
-            can.writeMSG(response_can_id, response_payload.data(), response_payload.size());
+            can.writeMSG(response_can_id, response_payload, sizeof(response_payload));
         }
         
         void sendStateResponse(uint8_t command_identifier_byte, uint8_t master_id, int motor_id) {
@@ -200,7 +199,7 @@ class RoverCanSlave {
             char response_payload[8] = {0};
             response_payload[0] = command_identifier_byte;
             response_payload[1] = buildStateByte(motor_id);
-            can.writeMSG(response_can_id, response_payload.data(), response_payload.size());
+            can.writeMSG(response_can_id, response_payload, sizeof(response_payload));
         }
 
         // Sends a response containing motor state and a float value.
@@ -213,7 +212,7 @@ class RoverCanSlave {
             // Copy float value into the payload
             memcpy(&response_payload[2], &value, sizeof(float));
 
-            can.writeMSG(response_can_id, response_payload.data(), response_payload.size());
+            can.writeMSG(response_can_id, response_payload, sizeof(response_payload));
         }
 
         // Helper to construct the state byte for a given motor.
