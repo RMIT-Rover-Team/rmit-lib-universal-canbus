@@ -28,8 +28,8 @@ class RoverCanSlave {
         while (true) {
             CANFrame receivedMSG = can.readMSG();
 
-            uint8_t command_id, stream_id;
-            unpackId(receivedMSG.data[0], &command_id, &stream_id);
+            uint8_t command_id, identifier_id;
+            unpackId(receivedMSG.data[0], &command_id, &identifier_id);
 
             if (command_id >= num_commands) {
                 std::cerr << "Warning: received unknown command, 0x" << std::hex << (int)command_id << std::endl;
@@ -174,26 +174,21 @@ class RoverCanSlave {
         }
         
         static void handleRequestDataPoint(RoverCanSlave* instance, CANFrame& msg, uint8_t source_id) {
-            uint8_t stream_id = msg.data[0] & 0x0f;
-            uint8_t channel_id = (msg.data[1] >> 4) & 0x0f;
+            uint8_t stream_id, channel_id;
+            instance->unpackId(msg.data[0], &stream_id, &channel_id);
             std::cout << "DataPoint requested for Stream " << (int)stream_id << ", Channel " << (int)channel_id << std::endl;
 
-            // --- Placeholder for data retrieval logic ---
-            // In a real application, you would look up the data based on stream/channel.
-            float data_value = 123.45f; 
-            // -----------------------------------------
+            uint8_t channel_id = msg.data[1] & 0x0F;
 
+            // placeholder value
+            float data = 123.45;
+
+            // get datapoint command
+            Command requestDataPointCommand;
             uint16_t response_can_id = instance->generateCanID(instance->m_slave_id, source_id);
-            char response_payload[8] = {0};
             
-            // Re-pack stream and channel ID into response
-            response_payload[0] = msg.data[0]; // Includes original stream ID
-            response_payload[1] = msg.data[1]; // Includes original channel ID
-
-            // Copy float data into payload
-            memcpy(&response_payload[2], &data_value, sizeof(float));
-            
-            instance->can.writeMSG(response_can_id, response_payload, sizeof(response_payload));
+            instance->buildRequestDatapointCommand(requestDataPointCommand, msg.data[0], channel_id, data);
+            instance->can.writeMSG(response_can_id, (char*)requestDataPointCommand.getBuffer(), requestDataPointCommand.getBufferLength());
         }
 
         // Command payload builder functions
@@ -211,10 +206,18 @@ class RoverCanSlave {
             command.addUInt8(identifier_byte);
             command.addUInt8(buildMotorStateByte(motor_id, toggle_state));
         }
-        void buildMotorStateCommand(Command &command, uint8_t identifier_byte, uint8_t motor_id, float received_float) {
+        
+        void buildMotorStateCommand(Command &command, uint8_t identifier_byte, uint8_t motor_id, float received_data) {
             command.addUInt8(identifier_byte);
             command.addUInt8(buildMotorStateByte(motor_id));
-            command.addUInt16(received_float);
+            command.addUInt16(received_data);
+        }
+
+        void buildRequestDatapointCommand(Command &command, uint8_t identifier_byte, uint8_t channel_id, float received_data) {
+            command.addUInt8(identifier_byte);
+            command.addUInt8((channel_id << 4) & 0xF0);
+            command.addUInt8(received_data);
+            
         }
 
         // Helper to construct the state byte for a given motor.
@@ -252,15 +255,15 @@ class RoverCanSlave {
             uint8_t source_id = can_id & 0x3f;
         }
 
-        inline uint8_t packId(uint8_t command_id, uint8_t stream_id) {
+        inline uint8_t packId(uint8_t command_id, uint8_t identifier_id) {
             command_id &= CANResponseFrame::CMD_MASK;
-            stream_id &= CANResponseFrame::ID_MASK;
+            identifier_id &= CANResponseFrame::ID_MASK;
             
-            return ((uint8_t)(command_id << 4) | (stream_id));
+            return ((uint8_t)(command_id << 4) | (identifier_id));
         }
 
-        inline void unpackId(uint8_t byte, uint8_t *command_id, uint8_t *stream_id) {
+        inline void unpackId(uint8_t byte, uint8_t *command_id, uint8_t *identifier_id) {
             if (command_id) *command_id = (byte >> 4) & CANResponseFrame::CMD_MASK;
-            if (stream_id) *stream_id = byte & CANResponseFrame::CMD_MASK;
+            if (identifier_id) *identifier_id = byte & CANResponseFrame::CMD_MASK;
         }
 };
