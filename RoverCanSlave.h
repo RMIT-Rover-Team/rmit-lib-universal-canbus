@@ -5,7 +5,9 @@
 #include <cstring>
 
 
-const int num_motors = 4;
+
+constexpr int num_motors = 4;
+constexpr int num_commands = 9;
 
 struct MotorState {
     float position = 0.0f;
@@ -15,7 +17,9 @@ struct MotorState {
     bool has_error = false;
 };
 
-namespace CommandByteLayout {
+namespace CANResponseFrame {
+    constexpr uint8_t CMD_MASK = 0x0F;
+    constexpr uint8_t ID_MASK = 0x0F;
     constexpr uint8_t MOTOR_ID_POS = 4; 
     constexpr uint8_t STATE_BIT_POS = 3;
     constexpr uint8_t ERROR_FLAG_POS = 3;
