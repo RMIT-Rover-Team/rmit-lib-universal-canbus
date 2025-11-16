@@ -2,10 +2,8 @@
 #include "CanbusController/GenericCan.h"
 #include "CommandPacker/CommandUtils.h"
 #include <iostream>
-#include <array>
 #include <map>
 #include <cstring>
-#include <tuple>
 
 
 struct MotorState {
