@@ -59,12 +59,11 @@ public:
 
 private:    
     uint8_t m_slave_id;
-    WrappedCANBus& can;
-    std::map<int, MotorState> m_motors; // state for each motor_id.
+    GenericCan& can;
+    MotorState m_motors[num_motors];
 
     uint16_t generateCanID(uint8_t source, uint8_t dest);
     void parseCanID(uint16_t can_id, uint8_t* dest_id, uint8_t* source_id);
-
 
     //Dummy handlers for uninitialised commands
     static void handleSimpleCall();
@@ -73,15 +72,19 @@ private:
     static void handleSetter(uint8_t setV);
     static double handleRequest(int streamID, int channelID) = 0;
 
-    void sendSimpleAck(uint8_t command_identifier_byte, uint8_t master_id);
-    
-    void sendStateResponse(uint8_t command_identifier_byte, uint8_t master_id, int motor_id);
 
-    // Sends a response containing motor state and a float value.
-    void sendStateAndFloatResponse(uint8_t command_identifier_byte, uint8_t master_id, int motor_id, float value);
+    void buildAckCommand(Command &command, uint8_t identifier_byte);
+    void buildMotorStateCommand(Command &command, uint8_t identifier_byte, uint8_t motor_id);
+    void buildMotorStateCommand(Command &command, uint8_t identifier_byte, uint8_t motor_id, bool toggle_state);  // Sends a response containing motor state and it's toggle state.
+    void buildMotorStateCommand(Command &command, uint8_t identifier_byte, uint8_t motor_id, float received_data);  // Sends a response containing motor state and a float value.
+    void buildRequestDatapointCommand(Command &command, uint8_t identifier_byte, uint8_t channel_id, float received_data);
+
 
     // Helper to construct the state byte for a given motor.
-    char buildStateByte(int motor_id);
+    char buildMotorStateByte(uint8_t motor_id);
+    char buildMotorStateByte(uint8_t motor_id, bool toggle_state);
 
+    inline uint8_t packId(uint8_t command_id, uint8_t identifier_id);
+    inline void unpackId(uint8_t byte, uint8_t *command_id, uint8_t *identifier_id);
     
 };
