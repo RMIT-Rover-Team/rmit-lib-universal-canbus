@@ -1,6 +1,4 @@
-#include "core_pins.h"
 #include "pins_arduino.h"
-#include "imxrt.h"
 #include <stdint.h>
 #include "RATCAN.h"
 #include "CANBus-SOLDERED.h"
@@ -19,13 +17,13 @@ CANBus CAN(RATCAN_SPI_CS_PIN);
 
 void RATCAN::dumpBuffer(){
   #ifdef RATCAN_DEBUG
-  Serial.println("Queue:");
+  //Serial.println("Queue:");
   for (int index = 0; index < RATCAN_Queue_Size; index++){
     if (msgQueueFlags[index]){
-      Serial.println(((index==msgQueuePointer) ? "-> " : "  ") + String(index) + " " + String(msgQueue[index].can_id));
+      //Serial.println(((index==msgQueuePointer) ? "-> " : "  ") + String(index) + " " + String(msgQueue[index].can_id));
     }
     else {
-      Serial.println(((index==msgQueuePointer) ? "-> " : "  ") + String(index) + " EMPTY");
+      //Serial.println(((index==msgQueuePointer) ? "-> " : "  ") + String(index) + " EMPTY");
     }
     
   }
@@ -34,7 +32,7 @@ void RATCAN::dumpBuffer(){
 
 RATCAN::RATCAN(){
     while (0 != CAN.begin(RATCAN_Speed)){
-      Serial.println("CAN init fail, retry...");
+      //Serial.println("CAN init fail, retry...");
       delay(100);
     }
 
@@ -51,7 +49,7 @@ RATCAN::RATCAN(){
     #endif
 
     #ifdef RATCAN_DEBUG
-    Serial.println("CANBus Queue Size: " + String(sizeof(msgQueue)));
+    //Serial.println("CANBus Queue Size: " + String(sizeof(msgQueue)));
     #endif
 
     dumpBuffer();
@@ -73,7 +71,7 @@ CANFrame RATCAN::readMSG(){
     if (foundread >= 0){
       msgQueueFlags[foundread] = 0;
       #ifdef RATCAN_DEBUG
-      Serial.println("Found Existing");
+      //Serial.println("Found Existing");
       #endif
       return msgQueue[foundread];
     }
@@ -84,7 +82,7 @@ CANFrame RATCAN::readMSG(){
     #ifdef RATCAN_USEISR
     while (!RECV_FLAG){
       #ifdef RATCAN_DEBUG
-      Serial.println("Await msg int"); 
+      //Serial.println("Await msg int"); 
       #endif
       //delay(100);
     }
@@ -92,7 +90,7 @@ CANFrame RATCAN::readMSG(){
     #else
     while (CAN_MSGAVAIL != CAN.checkReceive()){
       #ifdef RATCAN_DEBUG
-      Serial.println("Await msg poll"); 
+      //Serial.println("Await msg poll"); 
       #endif
       //delay(100);
     }
@@ -105,7 +103,7 @@ CANFrame RATCAN::readMSG(){
     return this->myFrame;
 }
 
-CANFrame readMSGFrom(uint32_t Id, uint32_t Mask){
+CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask){
   return this->readMSGFrom(Id,Mask,0);
 }
 
@@ -128,7 +126,7 @@ CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
   if (foundread >= 0){
     msgQueueFlags[foundread] = 0;
     #ifdef RATCAN_DEBUG
-    Serial.println("Found Existing");
+    //Serial.println("Found Existing");
     #endif
     return msgQueue[foundread];
   }
@@ -142,7 +140,7 @@ CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
     #ifdef RATCAN_USEISR
     while (!RECV_FLAG){
       #ifdef RATCAN_DEBUG
-      Serial.println("Await msg int"); 
+      //Serial.println("Await msg int"); 
       #endif
       //delay(100);
     }
@@ -150,7 +148,7 @@ CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
     #else
     while (CAN_MSGAVAIL != CAN.checkReceive()){
       #ifdef RATCAN_DEBUG
-      Serial.println("Await msg Poll");
+      //Serial.println("Await msg Poll");
       #endif
       //delay(100);
     }
@@ -163,8 +161,8 @@ CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
 
 
     #ifdef RATCAN_DEBUG
-    Serial.print("Got Response from "); Serial.print(newFrame.can_id);
-    Serial.print("Awaiting ID: "); Serial.println(Id);
+    //Serial.print("Got Response from "); //Serial.print(newFrame.can_id);
+    //Serial.print("Awaiting ID: "); //Serial.println(Id);
     #endif
     //delay(100);
 
@@ -175,7 +173,7 @@ CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
     //Otherwise we add it to the queue
     else {
       #ifdef RATCAN_DEBUG
-      Serial.println("Add unread MSG");
+      //Serial.println("Add unread MSG");
       #endif
       msgQueue[msgQueuePointer] = newFrame;
       msgQueueFlags[msgQueuePointer] = 1;
@@ -192,7 +190,7 @@ CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
       newFrame.can_id = 0;
       memset(newFrame.data,0,8);
       #ifdef RATCAN_DEBUG
-      Serial.println("Read Timeout");
+      //Serial.println("Read Timeout");
       #endif
       break;
     }
@@ -201,15 +199,15 @@ CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
 }
 
 int RATCAN::writeMSG(uint32_t IdAndFlags, const char* data, uint8_t length){
-    Serial.println("Write to " + String(IdAndFlags));
-    CAN.sendMsgBuf(IdAndFlags, 0, 0, CANFD::len2dlc(length), data, true);
+    //Serial.println("Write to " + String(IdAndFlags));
+    CAN.sendMsgBuf(IdAndFlags, 0, 0, CANFD::len2dlc(length), (const uint8_t*)data, true);
     //CAN_CLR_RECV();
     return 1;
 }
 
 int RATCAN::writeMSG_RTR(uint32_t IdAndFlags, const char* data, uint8_t length){
-    Serial.println("Write to " + String(IdAndFlags));
-    CAN.sendMsgBuf(IdAndFlags, 0, 1, CANFD::len2dlc(length), data, true);
+    //Serial.println("Write to " + String(IdAndFlags));
+    CAN.sendMsgBuf(IdAndFlags, 0, 1, CANFD::len2dlc(length), (const uint8_t*)data, true);
     //CAN_CLR_RECV();
     return 1;
 }
