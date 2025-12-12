@@ -28,7 +28,9 @@ WrappedCANBus::WrappedCANBus(const char* interfaceName){
 
 CANFrame WrappedCANBus::readFromSocket() {
     CANFrame temp_frame;
-    int nbytes = read(s, &temp_frame, sizeof(CANFrame));
+
+    can_frame rawFrame;
+    int nbytes = read(s, &rawFrame, sizeof(can_frame));
 
     if (nbytes < 0) {
         perror("Socket Read Error");
@@ -40,6 +42,11 @@ CANFrame WrappedCANBus::readFromSocket() {
     }
 
     temp_frame.can_id &= 0xFFF;
+
+    //Convert to CANFrame
+    temp_frame.can_id = rawFrame.can_id;
+    temp_frame.can_dlc = rawFrame.can_dlc;
+    memcpy(temp_frame.data, rawFrame.data, CanDataLength);
 
     return temp_frame;
 }
@@ -55,14 +62,14 @@ CANFrame WrappedCANBus::readMSG() {
 }
 
 int WrappedCANBus::writeMSG(uint32_t IdAndFlags, const char* data, uint8_t length) {
-    CANFrame local_frame;
+    can_frame local_frame;
     local_frame.can_id = IdAndFlags;
     local_frame.can_dlc = (length > 8) ? 8: length; //We only support 8 byte packets
 
     memset(local_frame.data, 0, 8);
     memcpy(local_frame.data, data, length);
 
-    return write(s, &local_frame, sizeof(CANFrame)) != sizeof(CANFrame);
+    return write(s, &local_frame, sizeof(can_frame)) != sizeof(can_frame);
 }
 
 CANFrame WrappedCANBus::readMSGFrom(uint32_t Id, uint32_t Mask) {
