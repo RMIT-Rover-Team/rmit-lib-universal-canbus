@@ -42,7 +42,7 @@ typedef enum {
 
 class RoverCanSlave {
 public:
-    RoverCanSlave(uint8_t slave_id, GenericCan& can_bus);
+    RoverCanSlave(uint8_t slave_id, GenericCan* can_bus);
 
     void listen();
     void broadcastDP(int streamID, int channelID, double value);
@@ -59,7 +59,7 @@ public:
 
 private:    
     uint8_t m_slave_id;
-    GenericCan& can;
+    GenericCan* can;
     MotorState m_motors[num_motors];
 
     uint16_t generateCanID(uint8_t source, uint8_t dest);

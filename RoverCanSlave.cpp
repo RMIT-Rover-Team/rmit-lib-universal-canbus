@@ -4,37 +4,69 @@
 #include <iostream>
 #include <cstring>
 
-RoverCanSlave::RoverCanSlave(uint8_t slave_id, GenericCan& can_bus) : can(can_bus) {
+RoverCanSlave::RoverCanSlave(uint8_t slave_id, GenericCan* can_bus) : can(can_bus) {
     std::cout << "CAN Slave initialized with ID: " << static_cast<int>(m_slave_id) << std::endl;
 
     //Set up everything
     this->m_slave_id = slave_id;
-    // this->can = can_bus;
+    this->can = can_bus;
 
-    this->handleCommand[0x0] = &handleEStop;
-    this->handleCommand[0x1] = &handleCalibrate;
-    this->handleCommand[0x2] = &handleSetMotorPosition;
-    this->handleCommand[0x3] = &handleSetMotorSpeed;
-    this->handleCommand[0x4] = &handleToggleState;
-    this->handleCommand[0x5] = &handleGetMotorPosition;
-    this->handleCommand[0x6] = &handleGetMotorSpeed;
-    this->handleCommand[0x8] = &handleRequestDataPoint;
 }
 
 void RoverCanSlave::listen() {
     std::cout << "Slave is listening for messages..." << std::endl;
     while (true) {
-        CANFrame receivedMSG = can.readMSG();
+        //Await a message to me from any device
+        //Upper 6 bits are the destination, lower 6 bits are the source
+        //This means that the netmask should be 0xfc0 (0b111111000000)
+        CANFrame receivedMSG = can.readMSGFrom(this->m_slave_id << 6, 0xfc0);
 
+        //Extract the command and identifier
         uint8_t command_id, identifier_id;
         unpackId(receivedMSG.data[0], &command_id, &identifier_id);
 
-        if (command_id >= num_commands) {
-            std::cerr << "Warning: received unknown command, 0x" << std::hex << (int)command_id << std::endl;
-        }
-
+        //Get the dest and source so we can reply
         uint8_t destination_id, source_id;
         parseCanId(receivedMSG.can_id, destination_id, source_id);
+
+
+        //Debug dump the data
+        std::cout << "Received from " << source_id << " to " << destination_id << " command " << command_id << " identifier " << identifier_id << std::endl;
+
+
+        //Switch on the command
+        switch (command_id) {
+            case CMD_ESTOP:
+                std::cout << "E-Stop requested" << std::endl;
+                break;
+            case CMD_CALIBRATE_RESET:
+                std::cout << "Calibrate/reset requested" << std::endl;
+                break;
+            case CMD_SET_MOTOR_POSITION:
+                std::cout << "Set motor position requested" << std::endl;
+                break;
+            case CMD_SET_MOTOR_SPEED:
+                std::cout << "Set motor speed requested" << std::endl;
+                break;
+            case CMD_TOGGLE_STATE:
+                std::cout << "Toggle state requested" << std::endl;
+                break;
+            case CMD_GET_MOTOR_POSITION:
+                std::cout << "Get motor position requested" << std::endl;
+                break;
+            case CMD_GET_MOTOR_SPEED:
+                std::cout << "Get motor speed requested" << std::endl;
+                break;
+            case CMD_BROADCAST_DATAPOINT:
+                std::cout << "Broadcast data point requested" << std::endl;
+                break;
+            case CMD_REQUEST_DATAPOINT:
+                std::cout << "Request data point requested" << std::endl;
+                break;
+            default:
+                std::cerr << "Warning: received unknown command, 0x" << std::hex << (int)command_id << std::endl;
+                break;
+        }
 
         (*handleCommand[command_id]) (this, receivedMSG, source_id);
     }
@@ -256,6 +288,7 @@ inline uint8_t packId(uint8_t command_id, uint8_t identifier_id) {
 }
 
 inline void unpackId(uint8_t byte, uint8_t *command_id, uint8_t *identifier_id) {
+    //Jonathan being smart and actually checking the pointers
     if (command_id) *command_id = (byte >> 4) & CANResponseFrame::CMD_MASK;
     if (identifier_id) *identifier_id = byte & CANResponseFrame::CMD_MASK;
 }
