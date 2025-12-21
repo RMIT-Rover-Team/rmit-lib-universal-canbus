@@ -3,7 +3,15 @@
 #include "CanbusController/SocketCanWrapper.h"
 
 int main(){
-    WrappedCANBus myCan("can0");
+    WrappedCANBus myCan("vcan0");
 
-    RoverCanSlave mySlave(2, myCan);
+    printf("Init Ratcan\n");
+
+    RoverCanSlave mySlave(2, &myCan);
+    printf("Init Slave\n");
+
+    while (true) {
+        printf("Listening....");
+        mySlave.listen();
+    }
 }
