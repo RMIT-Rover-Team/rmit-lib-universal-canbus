@@ -15,6 +15,11 @@ RoverCanSlave::RoverCanSlave(uint8_t slave_id, GenericCan* can_bus) : can(can_bu
 
 void RoverCanSlave::listen() {
     std::cout << "Slave is listening for messages..." << std::endl;
+
+    //Command Buffer
+    Command myCommand();
+    Command returnCommand();
+
     while (true) {
         //Await a message to me from any device
         //Upper 6 bits are the destination, lower 6 bits are the source
@@ -23,7 +28,12 @@ void RoverCanSlave::listen() {
 
         //Extract the command and identifier
         uint8_t command_id, identifier_id;
-        unpackId(receivedMSG.data[0], &command_id, &identifier_id);
+        
+        //Decode the parameters
+        myCommand.clearCommand();
+        memcpy(myCommand.getBuffer(), receivedMSG.data, receivedMSG.length);
+
+        unpack4(myCommand.getNextUint8(), &command_id, &identifier_id);
 
         //Get the dest and source so we can reply
         uint8_t destination_id, source_id;
@@ -34,41 +44,72 @@ void RoverCanSlave::listen() {
         std::cout << "Received from " << source_id << " to " << destination_id << " command " << command_id << " identifier " << identifier_id << std::endl;
 
 
+        //Decode the message
+        uint8_t MotorOrChannelID, Flags;
+        unpack4(myCommand.getNextUint8(), &MotorOrChannelID, &Flags);
+
+        //Extract the floating value
+        float received_data = myCommand.getNextFloat();
+
+        //Start building the return command
+        returnCommand.clearCommand();
+        //Add the command ID
+        returnCommand.addUInt8( pack4(command_id, identifier_id) );
+
+        //Add motor ID and flags
+        returnCommand.addUInt8( pack4(MotorOrChannelID, Flags) );
+
+        float floatResult = 0;
+
         //Switch on the command
         switch (command_id) {
             case CMD_ESTOP:
                 std::cout << "E-Stop requested" << std::endl;
+                (*handleEstop)();
                 break;
             case CMD_CALIBRATE_RESET:
                 std::cout << "Calibrate/reset requested" << std::endl;
+                (*handleCalibrate)(MotorOrChannelID);
                 break;
             case CMD_SET_MOTOR_POSITION:
                 std::cout << "Set motor position requested" << std::endl;
+                (*handleSetMotorPosition)(MotorOrChannelID, received_data);
                 break;
             case CMD_SET_MOTOR_SPEED:
                 std::cout << "Set motor speed requested" << std::endl;
+                (*handleSetMotorSpeed)(MotorOrChannelID, received_data);
                 break;
             case CMD_TOGGLE_STATE:
                 std::cout << "Toggle state requested" << std::endl;
+                (*handleToggleState)(MotorOrChannelID, Flags);
                 break;
             case CMD_GET_MOTOR_POSITION:
                 std::cout << "Get motor position requested" << std::endl;
+                floatResult = (*handleGetMotorPosition)(MotorOrChannelID);
                 break;
             case CMD_GET_MOTOR_SPEED:
                 std::cout << "Get motor speed requested" << std::endl;
+                floatResult = (*handleGetMotorPosition)(MotorOrChannelID);
                 break;
-            case CMD_BROADCAST_DATAPOINT:
-                std::cout << "Broadcast data point requested" << std::endl;
-                break;
+
             case CMD_REQUEST_DATAPOINT:
                 std::cout << "Request data point requested" << std::endl;
+                floatResult = (*handleRequestDataPoint)(identifier_id, MotorOrChannelID);
                 break;
+
             default:
                 std::cerr << "Warning: received unknown command, 0x" << std::hex << (int)command_id << std::endl;
                 break;
         }
 
-        (*handleCommand[command_id]) (this, receivedMSG, source_id);
+        //Pack the return value
+        returnCommand.addFloat(floatResult);
+
+        //Send the return message
+        std::cout << "Replying to " << source_id << " from " << destination_id << std::endl;
+        can.writeMSG(generateCanId(source_id, destination_id), (char*)returnCommand.getBuffer(), returnCommand.getBufferLength());
+
+
     }
 }
 
@@ -280,15 +321,15 @@ void parseCanId(uint16_t can_id, uint8_t& dest_id, uint8_t& source_id) {
     uint8_t source_id = can_id & 0x3f;
 }
 
-inline uint8_t packId(uint8_t command_id, uint8_t identifier_id) {
-    command_id &= CANResponseFrame::CMD_MASK;
-    identifier_id &= CANResponseFrame::ID_MASK;
+inline uint8_t pack4(uint8_t A, uint8_t B) {
+    A &= CANResponseFrame::CMD_MASK;
+    B &= CANResponseFrame::ID_MASK;
     
-    return ((uint8_t)(command_id << 4) | (identifier_id));
+    return ((uint8_t)(A << 4) | B);
 }
 
-inline void unpackId(uint8_t byte, uint8_t *command_id, uint8_t *identifier_id) {
+inline void unpack4(uint8_t IN, uint8_t *A, uint8_t *B) {
     //Jonathan being smart and actually checking the pointers
-    if (command_id) *command_id = (byte >> 4) & CANResponseFrame::CMD_MASK;
-    if (identifier_id) *identifier_id = byte & CANResponseFrame::CMD_MASK;
+    if (A) *A = (IN >> 4) & 0x04;
+    if (B) *B = IN & 0x04;
 }

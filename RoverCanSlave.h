@@ -84,7 +84,7 @@ private:
     char buildMotorStateByte(uint8_t motor_id);
     char buildMotorStateByte(uint8_t motor_id, bool toggle_state);
 
-    inline uint8_t packId(uint8_t command_id, uint8_t identifier_id);
-    inline void unpackId(uint8_t byte, uint8_t *command_id, uint8_t *identifier_id);
+    inline uint8_t pack4(uint8_t A, uint8_t B);
+    inline void unpack4(uint8_t IN, uint8_t *A, uint8_t *B);
     
 };
