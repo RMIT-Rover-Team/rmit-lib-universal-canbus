@@ -7,4 +7,4 @@ testSlave:
 all: testMaster testSlave
 
 clean:
-	@rm -f TestLinuxMaster
+	@rm -f TestLinuxMaster TestLinuxSlave

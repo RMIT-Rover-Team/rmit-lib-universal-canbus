@@ -41,8 +41,7 @@ void RoverCanSlave::listen() {
 
 
         //Debug dump the data
-        std::cout << "Received from " << source_id << " to " << destination_id << " command " << command_id << " identifier " << identifier_id << std::endl;
-
+        printf("Received from %02x to %02x command %02x identifier %02x\n", source_id, destination_id, command_id, identifier_id);
 
         //Decode the message
         uint8_t MotorOrChannelID, Flags;
@@ -64,41 +63,41 @@ void RoverCanSlave::listen() {
         //Switch on the command
         switch (command_id) {
             case CMD_ESTOP:
-                std::cout << "E-Stop requested" << std::endl;
+                printf("E-Stop requested\n");
                 (*handleEStop)();
                 break;
             case CMD_CALIBRATE_RESET:
-                std::cout << "Calibrate/reset requested" << std::endl;
+                printf("Calibrate/reset requested\n");
                 (*handleCalibrate)(MotorOrChannelID);
                 break;
             case CMD_SET_MOTOR_POSITION:
-                std::cout << "Set motor position requested" << std::endl;
+                printf("Set motor position requested\n");
                 (*handleSetMotorPosition)(MotorOrChannelID, received_data);
                 break;
             case CMD_SET_MOTOR_SPEED:
-                std::cout << "Set motor speed requested" << std::endl;
+                printf("Set motor speed requested\n");
                 (*handleSetMotorSpeed)(MotorOrChannelID, received_data);
                 break;
             case CMD_TOGGLE_STATE:
-                std::cout << "Toggle state requested" << std::endl;
+                printf("Toggle state requested\n");
                 (*handleToggleState)(MotorOrChannelID, Flags);
                 break;
             case CMD_GET_MOTOR_POSITION:
-                std::cout << "Get motor position requested" << std::endl;
+                printf("Get motor position requested\n");
                 floatResult = (*handleGetMotorPosition)(MotorOrChannelID);
                 break;
             case CMD_GET_MOTOR_SPEED:
-                std::cout << "Get motor speed requested" << std::endl;
+                printf("Get motor speed requested\n");
                 floatResult = (*handleGetMotorPosition)(MotorOrChannelID);
                 break;
 
             case CMD_REQUEST_DATAPOINT:
-                std::cout << "Request data point requested" << std::endl;
+                printf("Request data point requested\n");
                 floatResult = (*handleRequestDataPoint)(identifier_id, MotorOrChannelID);
                 break;
 
             default:
-                std::cerr << "Warning: received unknown command, 0x" << std::hex << (int)command_id << std::endl;
+                printf("Warning: received unknown command %02x\n", command_id);
                 break;
         }
 
@@ -106,8 +105,8 @@ void RoverCanSlave::listen() {
         returnCommand.addFloat(floatResult);
 
         //Send the return message
-        std::cout << "Replying to " << source_id << " from " << destination_id << std::endl;
-        can->writeMSG(RoverCanSlave::generateCanID(source_id, destination_id), (char*)returnCommand.getBuffer(), returnCommand.getBufferLength());
+        printf("Replying to %02x from %02x\n", source_id, destination_id);
+        can->writeMSG(RoverCanSlave::generateCanID(destination_id, source_id), (char*)returnCommand.getBuffer(), returnCommand.getBufferLength());
 
 
     }
@@ -161,27 +160,27 @@ inline void RoverCanSlave::unpack4(uint8_t IN, uint8_t *A, uint8_t *B) {
 
 //Default handlers
 void RoverCanSlave::handleSimpleCall() {
-    std::cout << "Simple call" << std::endl;
+    printf("Simple call\n");
 }
 
 void RoverCanSlave::handleDirectCall(int target) {
-    std::cout << "Direct call to " << target << std::endl;
+    printf("Direct call to %02x\n", target);
 }
 
 void RoverCanSlave::handleSetFloatType(int target, double in) {
-    std::cout << "Set float type of " << target << " to " << in << std::endl;
+    printf("Set float type of %02x to %lf\n", target, in);
 }
 
 double RoverCanSlave::handleGetFloatType(int target) {
-    std::cout << "Get float type of " << target << std::endl;
+    printf("Get float type of %02x\n", target);
     return 0.123;
 }
 
 void RoverCanSlave::handleSetter(int target, uint8_t setV) {
-    std::cout << "Setter of " << target << " to " << setV << std::endl; 
+    printf("Setter of %02x to %i\n", target, setV); 
 }
 
 double RoverCanSlave::handleRequest(int streamID, int channelID) {
-    std::cout << "Request data point of " << streamID << " Channel " << channelID << std::endl;
+    printf("Request data point of %02x Channel %02x\n", streamID, channelID);
     return 0.123;
 }
