@@ -29,6 +29,7 @@ uint16_t RoverCanMaster::generateCanID(uint8_t source, uint8_t dest){
 
 
 bool RoverCanMaster::EStop(uint8_t destID) {
+    //printf("Estop\n");
     Command myCommand;
 
     // WRITE MSG
@@ -37,7 +38,7 @@ bool RoverCanMaster::EStop(uint8_t destID) {
     uint8_t command_id = 0x0;
     uint8_t identifier_id = this->identifierCounter++;
 
-    myCommand.addUInt8( ((command_id & 0x4) << 4) | (identifier_id & 0x4) );
+    myCommand.addUInt8( ((command_id & 0xf) << 4) | (identifier_id & 0xf) );
     can.writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 
     // READ MSG
@@ -54,6 +55,7 @@ bool RoverCanMaster::EStop(uint8_t destID) {
 
 
 bool RoverCanMaster::Calibrate(uint8_t destID, int motor_id) {
+    //printf("Calibrate\n");
     Command myCommand;
 
     // WRITE MSG
@@ -62,7 +64,7 @@ bool RoverCanMaster::Calibrate(uint8_t destID, int motor_id) {
     uint8_t command_id = 0x1;
     uint8_t identifier_id = this->identifierCounter++;
 
-    myCommand.addUInt8( ((command_id & 0x4) << 4) | (identifier_id & 0x4) );
+    myCommand.addUInt8( ((command_id & 0xf) << 4) | (identifier_id & 0xf) );
     can.writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 
     // READ MSG
@@ -77,6 +79,7 @@ bool RoverCanMaster::Calibrate(uint8_t destID, int motor_id) {
 }
 
 ReceivedState RoverCanMaster::SetMotorPosition(uint8_t destID, int motor_id, float position) {
+    //printf("Set motor position\n");
     Command myCommand;
 
     // WRITE MSG
@@ -85,8 +88,8 @@ ReceivedState RoverCanMaster::SetMotorPosition(uint8_t destID, int motor_id, flo
     uint8_t command_id = 0x2;
     uint8_t identifier_id = this->identifierCounter++;
 
-    myCommand.addUInt8( ((command_id & 0x4) << 4) | (identifier_id & 0x4) );
-    myCommand.addUInt8( ((motor_id & 0x4) << 4) | (0 & 0x4) );
+    myCommand.addUInt8( ((command_id & 0xf) << 4) | (identifier_id & 0xf) );
+    myCommand.addUInt8( ((motor_id & 0xf) << 4) | (0 & 0xf) );
     myCommand.addFloat(position);
     can.writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 
@@ -104,6 +107,7 @@ ReceivedState RoverCanMaster::SetMotorPosition(uint8_t destID, int motor_id, flo
 }
 
 ReceivedState RoverCanMaster::SetMotorSpeed(uint8_t destID, int motor_id, float speed) {
+    //printf("Set motor speed\n");
     Command myCommand;
 
     // WRITE MSG
@@ -112,8 +116,8 @@ ReceivedState RoverCanMaster::SetMotorSpeed(uint8_t destID, int motor_id, float 
     uint8_t command_id = 0x3;
     uint8_t identifier_id = this->identifierCounter++;
 
-    myCommand.addUInt8( ((command_id & 0x4) << 4) | (identifier_id & 0x4) );
-    myCommand.addUInt8( ((motor_id & 0x4) << 4) | (0 & 0x4) );
+    myCommand.addUInt8( ((command_id & 0xf) << 4) | (identifier_id & 0xf) );
+    myCommand.addUInt8( ((motor_id & 0xf) << 4) | (0 & 0xf) );
     myCommand.addFloat(speed);
     can.writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 
@@ -131,6 +135,7 @@ ReceivedState RoverCanMaster::SetMotorSpeed(uint8_t destID, int motor_id, float 
 }
 
 ReceivedState RoverCanMaster::ToggleState(uint8_t destID, int motor_id, bool toggle_state) {
+    //printf("Toggle motor state\n");
     Command myCommand;
     
     // WRITE MSG
@@ -139,8 +144,8 @@ ReceivedState RoverCanMaster::ToggleState(uint8_t destID, int motor_id, bool tog
     uint8_t command_id = 0x4;
     uint8_t identifier_id = this->identifierCounter++;
 
-    myCommand.addUInt8( ((command_id & 0x4) << 4) | (identifier_id & 0x4) );
-    myCommand.addUInt8( ((motor_id & 0x4) << 4) | (toggle_state & 0x4) );
+    myCommand.addUInt8( ((command_id & 0xf) << 4) | (identifier_id & 0xf) );
+    myCommand.addUInt8( ((motor_id & 0xf) << 4) | (toggle_state & 0xf) );
     can.writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 
     // READ MSG
@@ -157,6 +162,7 @@ ReceivedState RoverCanMaster::ToggleState(uint8_t destID, int motor_id, bool tog
 }
 
 std::pair<ReceivedState, float> RoverCanMaster::GetMotorPosition(uint8_t destID, int motor_id) {
+    //printf("Get motor position\n");
     Command myCommand;
 
     // WRITE MSG
@@ -165,8 +171,8 @@ std::pair<ReceivedState, float> RoverCanMaster::GetMotorPosition(uint8_t destID,
     uint8_t command_id = 0x5;
     uint8_t identifier_id = this->identifierCounter++;
 
-    myCommand.addUInt8( ((command_id & 0x4) << 4) | (identifier_id & 0x4) );
-    myCommand.addUInt8( ((motor_id & 0x4) << 4) | (0 & 0x4) );
+    myCommand.addUInt8( ((command_id & 0xf) << 4) | (identifier_id & 0xf) );
+    myCommand.addUInt8( ((motor_id & 0xf) << 4) | (0 & 0xf) );
     can.writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 
     // READ MSG
@@ -185,6 +191,7 @@ std::pair<ReceivedState, float> RoverCanMaster::GetMotorPosition(uint8_t destID,
 }
 
 std::pair<ReceivedState, float> RoverCanMaster::GetMotorSpeed(uint8_t destID, int motor_id) {
+    //printf("Get motor speed\n");
     Command myCommand;
 
     // WRITE MSG
@@ -193,8 +200,8 @@ std::pair<ReceivedState, float> RoverCanMaster::GetMotorSpeed(uint8_t destID, in
     uint8_t command_id = 0x6;
     uint8_t identifier_id = this->identifierCounter++;
 
-    myCommand.addUInt8( ((command_id & 0x4) << 4) | (identifier_id & 0x4) );
-    myCommand.addUInt8( ((motor_id & 0x4) << 4) | (0 & 0x4) );
+    myCommand.addUInt8( ((command_id & 0xf) << 4) | (identifier_id & 0xf) );
+    myCommand.addUInt8( ((motor_id & 0xf) << 4) | (0 & 0xf) );
     can.writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 
     // READ MSG
@@ -213,6 +220,8 @@ std::pair<ReceivedState, float> RoverCanMaster::GetMotorSpeed(uint8_t destID, in
 }
 
 std::pair<Datapoint, float> RoverCanMaster::BroadcastDataPoint() {
+    //printf("Broadcast data point\n");
+    Command myCommand;
 
     //Mask for upper 6 bits matching all 1s
     CANFrame receivedMSG = can.readMSGFrom(0x0fc0, 0x0fc0);
@@ -227,6 +236,7 @@ std::pair<Datapoint, float> RoverCanMaster::BroadcastDataPoint() {
 }
 
 std::pair<Datapoint, float> RoverCanMaster::RequestDataPoint(uint8_t destID,int stream_id, int channel_id) {
+    //printf("Request data point\n");
     uint16_t broadcast_can_id = generateCanID(this->myID, destID);
     char data[8] = {0};
 

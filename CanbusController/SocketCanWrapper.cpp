@@ -2,6 +2,20 @@
 #include <stdint.h>
 #include <fcntl.h>
 
+//debug data dump
+void dumpBuffer(uint8_t* buffer, int size) {
+    for (int i = 0; i < size; i++) {
+        printf("%02x ", buffer[i]);
+    }
+    printf("\n");
+}
+void dumpBuffer(char* buffer, int size) {
+    for (int i = 0; i < size; i++) {
+        printf("%02x ", (uint8_t)buffer[i]);
+    }
+    printf("\n");
+  }
+
 
 WrappedCANBus::WrappedCANBus(const char* interfaceName){
     if ((s = socket(PF_CAN, SOCK_RAW, CAN_RAW)) < 0) {
@@ -29,7 +43,7 @@ WrappedCANBus::WrappedCANBus(const char* interfaceName){
 CANFrame WrappedCANBus::readFromSocket() {
     CANFrame temp_frame;
 
-    can_frame rawFrame;
+    struct can_frame rawFrame;
     int nbytes = read(s, &rawFrame, sizeof(can_frame));
 
     if (nbytes < 0) {
@@ -46,7 +60,9 @@ CANFrame WrappedCANBus::readFromSocket() {
     //Convert to CANFrame
     temp_frame.can_id = rawFrame.can_id;
     temp_frame.can_dlc = rawFrame.can_dlc;
-    memcpy(temp_frame.data, rawFrame.data, CanDataLength);
+    memcpy(temp_frame.data, rawFrame.data, rawFrame.can_dlc);
+
+    //printf("IN << ");dumpBuffer(temp_frame.data, temp_frame.can_dlc);
 
     return temp_frame;
 }
@@ -62,12 +78,14 @@ CANFrame WrappedCANBus::readMSG() {
 }
 
 int WrappedCANBus::writeMSG(uint32_t IdAndFlags, const char* data, uint8_t length) {
-    can_frame local_frame;
+    struct can_frame local_frame;
     local_frame.can_id = IdAndFlags;
     local_frame.can_dlc = (length > 8) ? 8: length; //We only support 8 byte packets
 
     memset(local_frame.data, 0, 8);
     memcpy(local_frame.data, data, length);
+
+    //printf("OUT >> ");dumpBuffer(local_frame.data, local_frame.can_dlc);
 
     return write(s, &local_frame, sizeof(can_frame)) != sizeof(can_frame);
 }
