@@ -13,5 +13,7 @@ int main(){
     while (true) {
         printf("Listening....");
         mySlave.listen();
+
+        printf("\nAwaiting next command....\n");
     }
 }

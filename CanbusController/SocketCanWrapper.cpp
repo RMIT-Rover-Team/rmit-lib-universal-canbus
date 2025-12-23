@@ -1,6 +1,7 @@
 #include "SocketCanWrapper.h"
 #include <stdint.h>
 #include <fcntl.h>
+#include <chrono>
 
 //debug data dump
 void dumpBuffer(uint8_t* buffer, int size) {
@@ -46,6 +47,8 @@ CANFrame WrappedCANBus::readFromSocket() {
     struct can_frame rawFrame;
     int nbytes = read(s, &rawFrame, sizeof(can_frame));
 
+    printf("RIN << ");dumpBuffer(rawFrame.data, rawFrame.can_dlc);
+
     if (nbytes < 0) {
         perror("Socket Read Error");
         return {}; // Return empty frame on error
@@ -62,7 +65,7 @@ CANFrame WrappedCANBus::readFromSocket() {
     temp_frame.can_dlc = rawFrame.can_dlc;
     memcpy(temp_frame.data, rawFrame.data, rawFrame.can_dlc);
 
-    //printf("IN << ");dumpBuffer(temp_frame.data, temp_frame.can_dlc);
+    printf("IN << ");dumpBuffer(temp_frame.data, temp_frame.can_dlc);
 
     return temp_frame;
 }
@@ -103,7 +106,8 @@ CANFrame WrappedCANBus::readMSGFrom(uint32_t Id, uint32_t Mask) {
         CANFrame new_frame = readFromSocket();
 
         if (new_frame.can_id == 0 && new_frame.can_dlc == 0) {
-            return {};
+            printf("Bad CAN Packet\n");
+            //return {};
         }
         
         if ((new_frame.can_id & Mask) == (Id & Mask)) {
@@ -123,50 +127,19 @@ CANFrame WrappedCANBus::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout
         }
     }
 
-    struct timeval start_time, current_time;
-    gettimeofday(&start_time, NULL);
+    //Establish the start time
+    auto expiry = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
 
-    while (true) {
-        gettimeofday(&current_time, NULL);
-        long elapsed_ms = (current_time.tv_sec - start_time.tv_sec) * 1000 +
-                          (current_time.tv_usec - start_time.tv_usec) / 1000;
+    while (true){
+        if (this->availableFrom(Id, Mask)){
+            return this->readFromSocket();
+        }
 
-        if (timeout_ms != 0 && elapsed_ms >= timeout_ms) {
+
+        //determine if time has expired
+        if (std::chrono::steady_clock::now() >= expiry) { // expired }
+            printf("Timeout awaiting %02x\n",Id);
             return {};
-        }
-
-        fd_set rdfs;
-        FD_ZERO(&rdfs);
-        FD_SET(s, &rdfs);
-
-        struct timeval select_timeout;
-        if (timeout_ms != 0) {
-            long remaining_ms = timeout_ms - elapsed_ms;
-            select_timeout.tv_sec = remaining_ms / 1000;
-            select_timeout.tv_usec = (remaining_ms % 1000) * 1000;
-        }
-
-        int ret = select(s + 1, &rdfs, NULL, NULL, (timeout_ms == 0) ? NULL : &select_timeout);
-
-        if (ret < 0) {
-            perror("select error");
-            return {}; // Error
-        }
-
-        if (ret == 0) {
-            return {}; // Timeout
-        }
-
-        CANFrame new_frame = readFromSocket();
-
-        if (new_frame.can_id == 0 && new_frame.can_dlc == 0) {
-            continue;
-        }
-
-        if ((new_frame.can_id & Mask) == (Id & Mask)) {
-            return new_frame;
-        } else {
-            user_buffer.push_back(new_frame);
         }
     }
 }
@@ -201,24 +174,10 @@ bool WrappedCANBus::availableFrom(uint32_t Id, uint32_t Mask) {
         }
     }
 
-    fd_set rdfs;
-    FD_ZERO(&rdfs);
-    FD_SET(s, &rdfs);
-    struct timeval timeout = {0, 0};
-
-    int ret = select(s + 1, &rdfs, NULL, NULL, &timeout);
-
-    if (ret > 0) {
-        int flags = fcntl(s, F_GETFL, 0);
-        if (flags == -1) return false;
-        fcntl(s, F_SETFL, flags | O_NONBLOCK);
-        
-        CANFrame new_frame;
-        while ((new_frame = readFromSocket()).can_dlc > 0) {
-             user_buffer.push_back(new_frame);
-        }
-
-        fcntl(s, F_SETFL, flags);
+    CANFrame new_frame;
+    while (this->available()){
+        new_frame = readFromSocket();
+        user_buffer.push_back(new_frame);
     }
     
     for (const auto& frame : user_buffer) {
