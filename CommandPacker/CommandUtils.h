@@ -1,6 +1,5 @@
 #pragma once
 #include <stdint.h>
-#include "Hermes.h"
 
 #define maximumCommandLength 8
 #define dataStartIndex 0;
@@ -50,7 +49,7 @@ class Command {
     union convertU32 cU32;
     union convertU16 cU16;
     union convertBool cB;
-    Translator myTranslator;
+    union convertFloat cF;
 
 
   public:

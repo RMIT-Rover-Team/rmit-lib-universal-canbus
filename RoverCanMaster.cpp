@@ -65,6 +65,7 @@ bool RoverCanMaster::Calibrate(uint8_t destID, int motor_id) {
     uint8_t identifier_id = this->identifierCounter++;
 
     myCommand.addUInt8( ((command_id & 0xf) << 4) | (identifier_id & 0xf) );
+    myCommand.addUInt8( ((motor_id & 0xf) << 4) | (0 & 0xf) );
     can.writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 
     // READ MSG

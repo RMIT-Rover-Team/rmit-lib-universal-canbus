@@ -1,6 +1,5 @@
 #include "CommandUtils.h"
 #include <stdint.h>
-#include "Hermes.h"
 #include <iostream>
 
 //Debug
@@ -40,15 +39,11 @@ int Command::getBufferLength(){
 
 //adds a float
 void Command::addFloat(float value){
-  float tmp = (float)value;
-
-  cU32.value = myTranslator.packFloat(tmp);
-  
-  for (int i = 0; i < sizeof(uint32_t); i++) {
-    buffer[dataIndex+i] = cU32.data[i];
+  cF.value = value;
+  for (int i = 0; i < sizeof(float); i++) {
+    buffer[dataIndex+i] = cF.data[i];
   }
-
-  dataIndex += sizeof(uint32_t);
+  dataIndex += sizeof(float);
 }
 
 //adds a uint8
@@ -93,13 +88,13 @@ void Command::addBool(bool value){
 //Gets the next float
 float Command::getNextFloat(){
   //Read the bytes from dataIndex to dataIndex+sizeof(double) and then convert back to double
-  for(int i = 0; i < sizeof(uint32_t); i++){
-    cU32.data[i] = buffer[dataIndex + i];
+  for(int i = 0; i < sizeof(float); i++){
+    cF.data[i] = buffer[dataIndex + i];
   }
 
-  dataIndex += sizeof(uint32_t);
+  dataIndex += sizeof(float);
 
-  return (float)myTranslator.unpackFloat(cU32.value);
+  return cF.value;
 }
 
 //Gets the next uint8

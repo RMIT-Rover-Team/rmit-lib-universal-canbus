@@ -46,6 +46,7 @@ void RoverCanSlave::listen() {
     //Decode the message
     uint8_t MotorOrChannelID, Flags;
     RoverCanSlave::unpack4(myCommand.getNextUint8(), &MotorOrChannelID, &Flags);
+    printf("Motor %02x Flags %02x\n", MotorOrChannelID, Flags);
 
     //Extract the floating value
     float received_data = myCommand.getNextFloat();
@@ -103,6 +104,7 @@ void RoverCanSlave::listen() {
 
     //Pack the return value
     returnCommand.addFloat(floatResult);
+    printf("Returning Float %lf\n", floatResult);
 
     //Send the return message
     printf("Replying to %02x from %02x\n", source_id, destination_id);
@@ -144,16 +146,16 @@ void RoverCanSlave::parseCanID(uint16_t can_id, uint8_t* dest_id, uint8_t* sourc
 }
 
 inline uint8_t RoverCanSlave::pack4(uint8_t A, uint8_t B) {
-    A &= 0x04;
-    B &= 0x04;
+    A &= 0x0f;
+    B &= 0x0f;
     
     return ((uint8_t)(A << 4) | B);
 }
 
 inline void RoverCanSlave::unpack4(uint8_t IN, uint8_t *A, uint8_t *B) {
     //Jonathan being smart and actually checking the pointers
-    if (A) *A = (IN >> 4) & 0x04;
-    if (B) *B = IN & 0x04;
+    if (A) *A = (IN >> 4) & 0x0f;
+    if (B) *B = IN & 0x0f;
 }
 
 //Default handlers
