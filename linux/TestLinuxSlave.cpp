@@ -1,6 +1,6 @@
 #include <iostream>
-#include "RoverCanSlave.h"
-#include "CanbusController/SocketCanWrapper.h"
+#include "../libuniversalcan/RoverCanSlave.h"
+#include "../libuniversalcan/CanbusController/SocketCanWrapper.h"
 
 int main(){
     WrappedCANBus myCan("vcan0");
