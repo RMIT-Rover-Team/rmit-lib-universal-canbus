@@ -1,4 +1,3 @@
-#include "pins_arduino.h"
 #include <stdint.h>
 #include "RATCAN.h"
 #include "CANBus-SOLDERED.h"

@@ -1,8 +1,13 @@
 #include "RoverCanSlave.h"
-#include "CanbusController/GenericCan.h"
-#include "CommandPacker/CommandUtils.h"
+#include "GenericCan.h"
+#include "CommandUtils.h"
 #include <stdio.h>
+
+#ifdef __AVR__
+#include <string>
+#else
 #include <cstring>
+#endif
 
 RoverCanSlave::RoverCanSlave(uint8_t slave_id, GenericCan* can_bus) : can(can_bus) {
     #ifdef DEBUG

@@ -1,6 +1,5 @@
 #include "CommandUtils.h"
 #include <stdint.h>
-#include <iostream>
 
 //Debug
 /*void dumpBufferCM(unsigned char* buffer, int size) {

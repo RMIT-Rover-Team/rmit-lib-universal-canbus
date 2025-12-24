@@ -1,6 +1,6 @@
 #pragma once
-#include "CanbusController/GenericCan.h"
-#include "CommandPacker/CommandUtils.h"
+#include "GenericCan.h"
+#include "CommandUtils.h"
 #include <iostream>
 #include <utility>
 #include <tuple>

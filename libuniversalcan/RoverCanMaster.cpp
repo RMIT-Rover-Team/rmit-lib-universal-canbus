@@ -6,8 +6,8 @@
 // fix reads to actually work properly instead of just reading every output.
 
 #include "RoverCanMaster.h"
-#include "CanbusController/GenericCan.h"
-#include "CommandPacker/CommandUtils.h"
+#include "GenericCan.h"
+#include "CommandUtils.h"
 #include <iostream>
 #include <utility>
 #include <tuple>
