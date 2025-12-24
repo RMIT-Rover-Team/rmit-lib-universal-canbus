@@ -96,7 +96,7 @@ CANFrame RATCAN::readMSG(){
     #endif
 
     //Always call readMsgBuf before getCanId
-    CAN.readMsgBuf(&(this->myFrame.can_dlc), this->myFrame.data);
+    CAN.readMsgBuf(&(this->myFrame.can_dlc), (byte*)this->myFrame.data);
     this->myFrame.can_id = CAN.getCanId();
 
     return this->myFrame;
@@ -155,7 +155,7 @@ CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
 
 
     //Always call readMsgBuf before getCanId
-    CAN.readMsgBuf(&(newFrame.can_dlc), newFrame.data);
+    CAN.readMsgBuf(&(newFrame.can_dlc), (byte*)newFrame.data);
     newFrame.can_id = CAN.getCanId();
 
 
@@ -259,7 +259,7 @@ bool RATCAN::availableFrom(uint32_t Id, uint32_t Mask){
   #else
 
   if (CAN_MSGAVAIL == CAN.checkReceive()){
-    CAN.readMsgBuf(&(myFrame.can_dlc), myFrame.data);
+    CAN.readMsgBuf(&(myFrame.can_dlc), (byte*)myFrame.data);
     myFrame.can_id = CAN.getCanId();
 
     msgQueue[msgQueuePointer] = myFrame;

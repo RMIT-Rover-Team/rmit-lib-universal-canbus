@@ -4,7 +4,7 @@
 #include <stdio.h>
 
 #ifdef __AVR__
-#include <string>
+#include <string.h>
 #else
 #include <cstring>
 #endif
