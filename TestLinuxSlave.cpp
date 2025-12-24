@@ -11,9 +11,9 @@ int main(){
     printf("Init Slave\n");
 
     while (true) {
-        printf("Listening....");
+        printf("\nListening....\n");
         mySlave.listen();
 
-        printf("\nAwaiting next command....\n");
+        //printf("\nAwaiting next command....\n");
     }
 }

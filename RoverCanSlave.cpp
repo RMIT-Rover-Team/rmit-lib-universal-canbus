@@ -1,11 +1,13 @@
 #include "RoverCanSlave.h"
 #include "CanbusController/GenericCan.h"
 #include "CommandPacker/CommandUtils.h"
-#include <iostream>
+#include <stdio.h>
 #include <cstring>
 
 RoverCanSlave::RoverCanSlave(uint8_t slave_id, GenericCan* can_bus) : can(can_bus) {
-    std::cout << "CAN Slave initialized with ID: " << static_cast<int>(m_slave_id) << std::endl;
+    #ifdef DEBUG
+        printf("CAN Slave initialized with ID: %02x", m_slave_id);
+    #endif
 
     //Set up everything
     this->m_slave_id = slave_id;
@@ -14,7 +16,6 @@ RoverCanSlave::RoverCanSlave(uint8_t slave_id, GenericCan* can_bus) : can(can_bu
 }
 
 void RoverCanSlave::listen() {
-    std::cout << "Checking Queue..." << std::endl;
 
     //Command Buffer
     Command myCommand;
@@ -39,14 +40,15 @@ void RoverCanSlave::listen() {
     uint8_t destination_id, source_id;
     RoverCanSlave::parseCanID(receivedMSG.can_id, &destination_id, &source_id);
 
-
-    //Debug dump the data
-    printf("Received from %02x to %02x command %02x identifier %02x\n", source_id, destination_id, command_id, identifier_id);
-
     //Decode the message
     uint8_t MotorOrChannelID, Flags;
     RoverCanSlave::unpack4(myCommand.getNextUint8(), &MotorOrChannelID, &Flags);
+
+    //Debug dump the data
+    #ifdef DEBUG 
+    printf("Received from %02x to %02x command %02x identifier %02x\n", source_id, destination_id, command_id, identifier_id);
     printf("Motor %02x Flags %02x\n", MotorOrChannelID, Flags);
+    #endif
 
     //Extract the floating value
     float received_data = myCommand.getNextFloat();
@@ -64,50 +66,53 @@ void RoverCanSlave::listen() {
     //Switch on the command
     switch (command_id) {
         case CMD_ESTOP:
-            printf("E-Stop requested\n");
+            //printf("E-Stop requested\n");
             (*handleEStop)();
             break;
         case CMD_CALIBRATE_RESET:
-            printf("Calibrate/reset requested\n");
+            //printf("Calibrate/reset requested\n");
             (*handleCalibrate)(MotorOrChannelID);
             break;
         case CMD_SET_MOTOR_POSITION:
-            printf("Set motor position requested\n");
+            //printf("Set motor position requested\n");
             (*handleSetMotorPosition)(MotorOrChannelID, received_data);
             break;
         case CMD_SET_MOTOR_SPEED:
-            printf("Set motor speed requested\n");
+            //printf("Set motor speed requested\n");
             (*handleSetMotorSpeed)(MotorOrChannelID, received_data);
             break;
         case CMD_TOGGLE_STATE:
-            printf("Toggle state requested\n");
+            //printf("Toggle state requested\n");
             (*handleToggleState)(MotorOrChannelID, Flags);
             break;
         case CMD_GET_MOTOR_POSITION:
-            printf("Get motor position requested\n");
+            //printf("Get motor position requested\n");
             floatResult = (*handleGetMotorPosition)(MotorOrChannelID);
             break;
         case CMD_GET_MOTOR_SPEED:
-            printf("Get motor speed requested\n");
+            //printf("Get motor speed requested\n");
             floatResult = (*handleGetMotorPosition)(MotorOrChannelID);
             break;
 
         case CMD_REQUEST_DATAPOINT:
-            printf("Request data point requested\n");
+            //printf("Request data point requested\n");
             floatResult = (*handleRequestDataPoint)(identifier_id, MotorOrChannelID);
             break;
 
         default:
-            printf("Warning: received unknown command %02x\n", command_id);
+            //printf("Warning: received unknown command %02x\n", command_id);
             break;
     }
 
     //Pack the return value
     returnCommand.addFloat(floatResult);
+
+    #ifdef DEBUG
     printf("Returning Float %lf\n", floatResult);
+    printf("Replying to %02x from %02x\n", source_id, destination_id);
+    #endif
 
     //Send the return message
-    printf("Replying to %02x from %02x\n", source_id, destination_id);
     can->writeMSG(RoverCanSlave::generateCanID(destination_id, source_id), (char*)returnCommand.getBuffer(), returnCommand.getBufferLength());
 
 }

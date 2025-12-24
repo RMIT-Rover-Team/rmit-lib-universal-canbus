@@ -3,12 +3,12 @@
 #include <iostream>
 
 //Debug
-void dumpBufferCM(unsigned char* buffer, int size) {
+/*void dumpBufferCM(unsigned char* buffer, int size) {
     for (int i = 0; i < size; i++) {
         printf("%02x ", (uint8_t)buffer[i]);
     }
     printf("\n");
-  }
+  }*/
 
 
 //Constructor, called when object is created
@@ -24,7 +24,6 @@ Command::~Command(){
 
 //Gets the buffer (For sending and receiving)
 unsigned char* Command::getBuffer(){
-  dumpBufferCM(buffer, maximumCommandLength);
   return buffer;
 }
 
@@ -48,7 +47,6 @@ void Command::addFloat(float value){
 
 //adds a uint8
 void Command::addUInt8(uint8_t value){
-  printf("Adding uint8 value %02x\n",value);
   cU8.value = value;
   
   for (int i = 0; i < sizeof(uint8_t); i++) {
@@ -93,7 +91,6 @@ float Command::getNextFloat(){
   }
 
   dataIndex += sizeof(float);
-
   return cF.value;
 }
 

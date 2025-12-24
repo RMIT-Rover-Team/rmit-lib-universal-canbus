@@ -4,6 +4,7 @@
 #include <iostream>
 #include <cstring>
 
+//#define DEBUG 1
 
 typedef enum {
     CMD_ESTOP               = 0x0,

@@ -47,7 +47,7 @@ CANFrame WrappedCANBus::readFromSocket() {
     struct can_frame rawFrame;
     int nbytes = read(s, &rawFrame, sizeof(can_frame));
 
-    printf("RIN << ");dumpBuffer(rawFrame.data, rawFrame.can_dlc);
+    //printf("RIN << ");dumpBuffer(rawFrame.data, rawFrame.can_dlc);
 
     if (nbytes < 0) {
         perror("Socket Read Error");
@@ -65,7 +65,7 @@ CANFrame WrappedCANBus::readFromSocket() {
     temp_frame.can_dlc = rawFrame.can_dlc;
     memcpy(temp_frame.data, rawFrame.data, rawFrame.can_dlc);
 
-    printf("IN << ");dumpBuffer(temp_frame.data, temp_frame.can_dlc);
+    //printf("IN << ");dumpBuffer(temp_frame.data, temp_frame.can_dlc);
 
     return temp_frame;
 }
