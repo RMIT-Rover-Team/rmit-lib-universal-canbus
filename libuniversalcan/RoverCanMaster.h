@@ -49,6 +49,7 @@ class RoverCanMaster {
         std::pair<ReceivedState, float> GetMotorSpeed(uint8_t destID, int motor_id);
         std::pair<Datapoint, float> BroadcastDataPoint();
         std::pair<Datapoint, float> RequestDataPoint(uint8_t destID,int stream_id, int channel_id);
+        bool ping(uint8_t destID);
 
 
 };

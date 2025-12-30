@@ -14,7 +14,8 @@ typedef enum {
     CMD_GET_MOTOR_POSITION  = 0x5,
     CMD_GET_MOTOR_SPEED     = 0x6,
     CMD_BROADCAST_DATAPOINT = 0x7,
-    CMD_REQUEST_DATAPOINT   = 0x8
+    CMD_REQUEST_DATAPOINT   = 0x8,
+    CMD_PING                = 0x9
 } CommandID;
 
 

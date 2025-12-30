@@ -131,7 +131,7 @@ CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
   }
 
 
-  CANFrame newFrame;
+  CANFrame newFrame = 0;
   uint32_t start = millis();
   uint32_t now;
   while (true){

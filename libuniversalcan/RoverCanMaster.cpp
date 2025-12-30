@@ -274,3 +274,31 @@ ReceivedState RoverCanMaster::convertReceivedState(CANFrame &receivedMSG) {
     received_state.uncallibrated_flag = (receivedMSG.data[1] >> 2) & 0x01;
     return received_state;
 }
+
+
+bool RoverCanMaster::ping(uint8_t destID) {
+    //printf("Ping\n");
+    Command myCommand;
+
+    // WRITE MSG
+    uint16_t broadcast_can_id = generateCanID(this->myID, destID);
+
+    uint8_t command_id = 0x9;
+    uint8_t identifier_id = this->identifierCounter++;
+    myCommand.addUInt8( ((command_id & 0xf) << 4) | (identifier_id & 0xf) );
+    can.writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
+
+    //Await Reply
+    myCommand.clearCommand();
+    uint16_t expected_response_can_id = generateCanID(destID, this->myID);
+
+    CANFrame receivedMSG = can.readMSGFrom(expected_response_can_id, 0xffff, 1000); // Netmask all 1s to make sure we get any
+    if (receivedMSG.can_id == 0){
+        return false;
+    }
+    return true;
+
+}
+
+
+    

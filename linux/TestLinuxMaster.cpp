@@ -12,6 +12,11 @@ int main(){
     const int destSlave = 2;
 
     //Perform a test of each method
+
+    printf("Ping First!\n");
+    printf("Result: %i\n",myMaster.ping(destSlave));
+
+
     printf("Test ESTOP\n");
     myMaster.EStop(destSlave);
 

@@ -131,10 +131,18 @@ CANFrame WrappedCANBus::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout
     auto expiry = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
 
     while (true){
+        //printf("Check Avail\n");
         if (this->availableFrom(Id, Mask)){
-            return this->readFromSocket();
-        }
 
+            //Fetch it from the buffer
+            for (auto it = user_buffer.begin(); it != user_buffer.end(); ++it) {
+                if ((it->can_id & Mask) == (Id & Mask)) {
+                    CANFrame found_frame = *it;
+                    user_buffer.erase(it);
+                    return found_frame;
+                }
+            }
+        }
 
         //determine if time has expired
         if (std::chrono::steady_clock::now() >= expiry) { // expired }
@@ -178,13 +186,15 @@ bool WrappedCANBus::availableFrom(uint32_t Id, uint32_t Mask) {
     while (this->available()){
         new_frame = readFromSocket();
         user_buffer.push_back(new_frame);
-    }
-    
-    for (const auto& frame : user_buffer) {
-        if ((frame.can_id & Mask) == (Id & Mask)) {
-            return true;
+
+        for (const auto& frame : user_buffer) {
+            if ((frame.can_id & Mask) == (Id & Mask)) {
+                return true;
+            }
         }
     }
+    
+    
 
     return false;
 }

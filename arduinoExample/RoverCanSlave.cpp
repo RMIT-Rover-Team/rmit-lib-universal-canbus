@@ -104,6 +104,11 @@ void RoverCanSlave::listen() {
             floatResult = (*handleRequestDataPoint)(identifier_id, MotorOrChannelID);
             break;
 
+        case CMD_PING:
+            //Pong!
+            memcpy(&floatResult, "PONG", 4);
+            break;
+
         default:
             //printf("Warning: received unknown command %02x\n", command_id);
             break;
