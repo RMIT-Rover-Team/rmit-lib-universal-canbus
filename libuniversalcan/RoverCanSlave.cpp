@@ -127,6 +127,114 @@ void RoverCanSlave::listen() {
 
 }
 
+void RoverCanSlave::noBlockListenTick() {
+    //Command Buffer
+    Command myCommand;
+    Command returnCommand;
+
+    
+    //Await a message to me from any device
+    //Upper 6 bits are the destination, lower 6 bits are the source
+    //This means that the netmask should be 0xfc0 (0b111111000000)
+    if (can->availableFrom(this->m_slave_id << 6, 0xfc0)){
+        CANFrame receivedMSG = can->readMSGFrom(this->m_slave_id << 6, 0xfc0);
+
+        //Extract the command and identifier
+        uint8_t command_id, identifier_id;
+        
+        //Decode the parameters
+        myCommand.clearCommand();
+        memcpy(myCommand.getBuffer(), receivedMSG.data, receivedMSG.can_dlc);
+
+        this->unpack4(myCommand.getNextUint8(), &command_id, &identifier_id);
+
+        //Get the dest and source so we can reply
+        uint8_t destination_id, source_id;
+        RoverCanSlave::parseCanID(receivedMSG.can_id, &destination_id, &source_id);
+
+        //Decode the message
+        uint8_t MotorOrChannelID, Flags;
+        RoverCanSlave::unpack4(myCommand.getNextUint8(), &MotorOrChannelID, &Flags);
+
+        //Debug dump the data
+        #ifdef DEBUG 
+        printf("Received from %02x to %02x command %02x identifier %02x\n", source_id, destination_id, command_id, identifier_id);
+        printf("Motor %02x Flags %02x\n", MotorOrChannelID, Flags);
+        #endif
+
+        //Extract the floating value
+        float received_data = myCommand.getNextFloat();
+
+        //Start building the return command
+        returnCommand.clearCommand();
+        //Add the command ID
+        returnCommand.addUInt8( RoverCanSlave::pack4(command_id, identifier_id) );
+
+        //Add motor ID and flags
+        returnCommand.addUInt8( RoverCanSlave::pack4(MotorOrChannelID, Flags) );
+
+        float floatResult = 0;
+
+        //Switch on the command
+        switch (command_id) {
+            case CMD_ESTOP:
+                //printf("E-Stop requested\n");
+                (*handleEStop)();
+                break;
+            case CMD_CALIBRATE_RESET:
+                //printf("Calibrate/reset requested\n");
+                (*handleCalibrate)(MotorOrChannelID);
+                break;
+            case CMD_SET_MOTOR_POSITION:
+                //printf("Set motor position requested\n");
+                (*handleSetMotorPosition)(MotorOrChannelID, received_data);
+                break;
+            case CMD_SET_MOTOR_SPEED:
+                //printf("Set motor speed requested\n");
+                (*handleSetMotorSpeed)(MotorOrChannelID, received_data);
+                break;
+            case CMD_TOGGLE_STATE:
+                //printf("Toggle state requested\n");
+                (*handleToggleState)(MotorOrChannelID, Flags);
+                break;
+            case CMD_GET_MOTOR_POSITION:
+                //printf("Get motor position requested\n");
+                floatResult = (*handleGetMotorPosition)(MotorOrChannelID);
+                break;
+            case CMD_GET_MOTOR_SPEED:
+                //printf("Get motor speed requested\n");
+                floatResult = (*handleGetMotorPosition)(MotorOrChannelID);
+                break;
+
+            case CMD_REQUEST_DATAPOINT:
+                //printf("Request data point requested\n");
+                floatResult = (*handleRequestDataPoint)(identifier_id, MotorOrChannelID);
+                break;
+
+            case CMD_PING:
+                //Pong!
+                memcpy(&floatResult, "PONG", 4);
+                break;
+
+            default:
+                //printf("Warning: received unknown command %02x\n", command_id);
+                break;
+        }
+
+        //Pack the return value
+        returnCommand.addFloat(floatResult);
+
+        #ifdef DEBUG
+        printf("Returning Float %lf\n", floatResult);
+        printf("Replying to %02x from %02x\n", source_id, destination_id);
+        #endif
+
+        //Send the return message
+        can->writeMSG(RoverCanSlave::generateCanID(destination_id, source_id), (char*)returnCommand.getBuffer(), returnCommand.getBufferLength());
+
+    }
+}
+
 void RoverCanSlave::broadcastDP(int streamID, int channelID, double value){
     Command myCommand;
 
