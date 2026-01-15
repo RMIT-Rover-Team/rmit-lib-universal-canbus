@@ -24,6 +24,7 @@ public:
     RoverCanSlave(uint8_t slave_id, GenericCan* can_bus);
 
     void listen();
+    void noBlockListenTick();
     void broadcastDP(int streamID, int channelID, double value);
 
     // Function pointers for command handlers   
