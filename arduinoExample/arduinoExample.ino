@@ -4,7 +4,7 @@
 #include "RATCAN.h"
 #include <SPI.h>
 
-const int myID = 2;
+const int myID = 0xB;
 
 //Global objects to be initialised
 RATCAN* mycan = nullptr;

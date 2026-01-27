@@ -6,7 +6,7 @@
 #define RATCAN_Speed CAN_125KBPS
 #define RATCAN_Datalen CanDataLength //The size of Canbus messages
 #define RATCAN_Queue_Size 64 // The number of "saved" messages awaiting read
-#define RATCAN_SPI_CS_PIN 21
+#define RATCAN_SPI_CS_PIN 10
 #define RATCAN_SPI_INT_PIN 7
 #define CAN_RTR 0x40000000
 
@@ -15,7 +15,7 @@
 
 class RATCAN: public GenericCan {
     private:
-      int CS_PIN = 21;
+      int CS_PIN = 10;
       CANFrame myFrame;
 
       CANFrame msgQueue[RATCAN_Queue_Size];
