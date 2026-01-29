@@ -131,11 +131,12 @@ CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
   }
 
 
-  CANFrame newFrame = {};
+  CANFrame newFrame;
   uint32_t start = millis();
   uint32_t now;
+  bool done = false; 
   while (true){
-
+    Serial.println("I am stuck here");
     #ifdef RATCAN_USEISR
     while (!RECV_FLAG){
       #ifdef RATCAN_DEBUG
@@ -147,21 +148,31 @@ CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
     #else
     while (CAN_MSGAVAIL != CAN.checkReceive()){
       #ifdef RATCAN_DEBUG
-      //Serial.println("Await msg Poll");
+      Serial.println("Await msg Poll");
       #endif
-      //delay(100);
+      // This is if no messages are being sent on the bus and we are stuck in this loop 
+      now = millis();
+      if (((now - start) > timeout_ms) && (timeout_ms != 0)){
+        Serial.println("Timed out");
+        newFrame.can_id = 0;
+        memset(newFrame.data,0,8);
+        done = true; 
+        break;
+      }
     }
     #endif
 
+    if(done){
+      break; 
+    }
 
     //Always call readMsgBuf before getCanId
     CAN.readMsgBuf(&(newFrame.can_dlc), (byte*)newFrame.data);
     newFrame.can_id = CAN.getCanId();
 
-
     #ifdef RATCAN_DEBUG
-    //Serial.print("Got Response from "); //Serial.print(newFrame.can_id);
-    //Serial.print("Awaiting ID: "); //Serial.println(Id);
+      Serial.print("Got Response from "); //Serial.print(newFrame.can_id);
+      Serial.print("Awaiting ID: "); //Serial.println(Id);
     #endif
     //delay(100);
 
@@ -184,15 +195,16 @@ CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
       dumpBuffer();
     }
 
+    // There also needs to be a time out here. It reaches this when messages are being received on the bus but it is not from whow e want
     now = millis();
     if (((now - start) > timeout_ms) && (timeout_ms != 0)){
-      newFrame.can_id = 0;
-      memset(newFrame.data,0,8);
-      #ifdef RATCAN_DEBUG
-      //Serial.println("Read Timeout");
-      #endif
-      break;
+        Serial.println("Timed out");
+        newFrame.can_id = 0;
+        memset(newFrame.data,0,8);
+        done = true; 
+        break;
     }
+
   }
   return newFrame;
 }
