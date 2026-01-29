@@ -30,7 +30,15 @@ void RoverCanSlave::listen() {
     //Await a message to me from any device
     //Upper 6 bits are the destination, lower 6 bits are the source
     //This means that the netmask should be 0xfc0 (0b111111000000)
-    CANFrame receivedMSG = can->readMSGFrom(this->m_slave_id << 6, 0xfc0);
+    CANFrame receivedMSG = can->readMSGFrom(this->m_slave_id << 6, 0xfc0, 500);
+    
+    //This prevents the function from running further and sending the dummy msg
+    if (receivedMSG.can_id == 0){
+        #ifdef DEBUG 
+        Serial.println("Timed out"); 
+        #endif
+        return; 
+    }
 
     //Extract the command and identifier
     uint8_t command_id, identifier_id;
@@ -243,16 +251,16 @@ void RoverCanSlave::broadcastDP(int streamID, int channelID, double value){
     uint16_t broadcast_can_id = RoverCanSlave::generateCanID(m_slave_id, 0xFF); // Broadcast to all
 
     //Add Command and Stream
-    myCommand.addUInt8( ((command_id & 0x4) << 4) | (streamID & 0x4) );
-
+    myCommand.addUInt8( ((command_id & 0x0f) << 4) | (streamID & 0x0f) );
     // Add channel ID
-    myCommand.addUInt8( ((channelID & 0x4) << 4) | (0 & 0x4) );
+    myCommand.addUInt8( ((channelID & 0x0f) << 4) | (0 & 0x0f) );
 
     //Add data point
     myCommand.addFloat(value);
 
     can->writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 }
+
 
 
 uint16_t RoverCanSlave::generateCanID(uint8_t source, uint8_t dest) {
