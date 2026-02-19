@@ -243,13 +243,13 @@ static PyTypeObject PyRoverType = {
 // -----------------------------
 static PyModuleDef pyrover_module = {
     PyModuleDef_HEAD_INIT,
-    "pyrover",
+    "pyRover",
     "Rover CAN master Python bindings",
     -1,
     nullptr
 };
 
-PyMODINIT_FUNC PyInit_pyrover(void) {
+PyMODINIT_FUNC PyInit_pyRover(void) {
     if (PyType_Ready(&PyRoverType) < 0)
         return nullptr;
 
