@@ -20,8 +20,8 @@ public:
     RoverMiniSlave(uint8_t slave_id);
 
     // Injest a buffer (expected 8 bytes long), 
-    bool injest(uint32_t* canID, char* canBuffer);
-    void broadcastDP(uint32_t* canID, char* canBuffer, int streamID, int channelID, double value);
+    bool injest(uint32_t* canID, unsigned char* canBuffer);
+    void broadcastDP(uint32_t* canID, unsigned char* canBuffer, int streamID, int channelID, double value);
 
     // Function pointers for command handlers   
     void (*handleEStop)() = &RoverMiniSlave::handleSimpleCall;

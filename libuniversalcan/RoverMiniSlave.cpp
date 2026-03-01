@@ -16,11 +16,10 @@ RoverMiniSlave::RoverMiniSlave(uint8_t slave_id) {
 
     //Set up everything
     this->m_slave_id = slave_id;
-    this->can = can_bus;
 
 }
 
-bool RoverMiniSlave::injest(uint32_t* canID, char* canBuffer) {
+bool RoverMiniSlave::injest(uint32_t* canID, unsigned char* canBuffer) {
 
     //Command Buffer
     Command myCommand;
@@ -31,7 +30,7 @@ bool RoverMiniSlave::injest(uint32_t* canID, char* canBuffer) {
     //Upper 6 bits are the destination, lower 6 bits are the source
     
     //Check if it was for us, otherwise skip
-    if (canID & 0xfc0 != m_slave_id << 6){
+    if ((*canID & 0xfc0) != ((uint16_t)m_slave_id << 6)){
         return false;
     }
 
@@ -118,9 +117,11 @@ bool RoverMiniSlave::injest(uint32_t* canID, char* canBuffer) {
     //Send the return message
     memcpy(canBuffer, returnCommand.getBuffer(), 8);
     *canID = RoverMiniSlave::generateCanID(destination_id, source_id);
+
+    return true;
 }
 
-void RoverMiniSlave::broadcastDP(uint32_t* canID, char* canBuffer, int streamID, int channelID, double value){
+void RoverMiniSlave::broadcastDP(uint32_t* canID, unsigned char* canBuffer, int streamID, int channelID, double value){
     Command myCommand;
 
     const uint8_t command_id = 0x7;
