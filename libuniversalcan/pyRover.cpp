@@ -24,7 +24,8 @@ static PyObject* ReceivedState_to_Py(const ReceivedState& st) {
 
 static PyObject* Datapoint_to_Py(const Datapoint& dp) {
     return Py_BuildValue(
-        "{s:i,s:i}",
+        "{s:i,s:i,s:i}",
+        "from", dp.from,
         "stream_id", dp.stream_id,
         "channel_id", dp.channel_id
     );

@@ -17,6 +17,7 @@ struct ReceivedState {
 };
 
 struct Datapoint {
+    int from;
     int stream_id;
     int channel_id;
 };

@@ -231,11 +231,12 @@ std::pair<Datapoint, float> RoverCanMaster::BroadcastDataPoint() {
     Command myCommand;
 
     //Mask for upper 6 bits matching all 1s
-    CANFrame receivedMSG = can.readMSGFrom(0x0fc0, 0x0fc0);
+    CANFrame receivedMSG = can.readMSGFrom(0x7c0, 0x0fc0);
 
     Datapoint datapoint;
-    datapoint.stream_id = (receivedMSG.data[0] & 0x0f) << 4;
-    datapoint.channel_id = receivedMSG.data[1] & ~0x0f;
+    datapoint.stream_id = (receivedMSG.data[0] & 0x0f);
+    datapoint.channel_id = (receivedMSG.data[1] & 0xf0) >> 4;
+    datapoint.from = receivedMSG.can_id & 0x3f;
     float received_data;
     memcpy(&received_data, &receivedMSG.data[2], sizeof(float));
 
