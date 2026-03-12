@@ -1,5 +1,5 @@
 #include <stdint.h>
-#include "RATCAN.h"
+#include "EQUCAN.h"
 #include "CANBus-SOLDERED.h"
 #include <SPI.h>
 
@@ -14,22 +14,8 @@ void CAN_CLR_RECV(){
 
 CANBus CAN(RATCAN_SPI_CS_PIN);
 
-void RATCAN::dumpBuffer(){
-  #ifdef RATCAN_DEBUG
-  //Serial.println("Queue:");
-  for (int index = 0; index < RATCAN_Queue_Size; index++){
-    if (msgQueueFlags[index]){
-      //Serial.println(((index==msgQueuePointer) ? "-> " : "  ") + String(index) + " " + String(msgQueue[index].can_id));
-    }
-    else {
-      //Serial.println(((index==msgQueuePointer) ? "-> " : "  ") + String(index) + " EMPTY");
-    }
-    
-  }
-  #endif
-}
 
-RATCAN::RATCAN(){
+EQUCAN::EQUCAN(){
     while (0 != CAN.begin(RATCAN_Speed)){
       //Serial.println("CAN init fail, retry...");
       delay(100);
@@ -37,11 +23,6 @@ RATCAN::RATCAN(){
 
     memset(this->myFrame.data,0,RATCAN_Datalen);
 
-    //Clear the queue
-    for (int index = 0; index < RATCAN_Queue_Size; index++){
-      msgQueueFlags[index] = 0;
-    }
-    msgQueuePointer = 0;
 
     #ifdef RATCAN_USEISR
     attachInterrupt(digitalPinToInterrupt(RATCAN_SPI_INT_PIN),CAN_RECV_ISR, FALLING);
@@ -51,32 +32,14 @@ RATCAN::RATCAN(){
     //Serial.println("CANBus Queue Size: " + String(sizeof(msgQueue)));
     #endif
 
-    dumpBuffer();
 }
 
-CANFrame RATCAN::readMSG(){
-    dumpBuffer();
-    //First check if there is an existing message in the buffer
-    //We do this by scanning from the write pointer until we find something unread
-    int foundread = -1;
-    for (int index = 0; index < RATCAN_Queue_Size; index++){
-      int mindex = (index+msgQueuePointer) % RATCAN_Queue_Size;
-      if (msgQueueFlags[mindex]){
-        foundread = mindex;
-      }
+CANFrame EQUCAN::readMSG(){
+    if (frameQueued){
+        frameQueued = 0;
+        return this->myFrame;
     }
-
-    //If we find something, read and return
-    if (foundread >= 0){
-      msgQueueFlags[foundread] = 0;
-      #ifdef RATCAN_DEBUG
-      //Serial.println("Found Existing");
-      #endif
-      return msgQueue[foundread];
-    }
-
-
-
+    
     //Otherwise we wait for a message  
     #ifdef RATCAN_USEISR
     while (!RECV_FLAG){
@@ -102,34 +65,17 @@ CANFrame RATCAN::readMSG(){
     return this->myFrame;
 }
 
-CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask){
+CANFrame EQUCAN::readMSGFrom(uint32_t Id, uint32_t Mask){
   return this->readMSGFrom(Id,Mask,0);
 }
 
-CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
-  dumpBuffer();
-  //First check if there is an existing message in the buffer
-  //We do this by scanning from the write pointer until we find something unread that matches the ID
-  int foundread = -1;
-  for (int index = 0; index < RATCAN_Queue_Size; index++){
-    int mindex = (index+msgQueuePointer) % RATCAN_Queue_Size;
-    if (msgQueueFlags[mindex]){
-      if ((msgQueue[mindex].can_id & Mask) == Id){
-        foundread = mindex;
-      }
-      
+CANFrame EQUCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
+  if (frameQueued){
+    if ((this->myFrame.can_id & Mask) == (Id & Mask)){
+      frameQueued = 0;
+      return this->myFrame;
     }
   }
-
-  //If we find something, read and return
-  if (foundread >= 0){
-    msgQueueFlags[foundread] = 0;
-    #ifdef RATCAN_DEBUG
-    //Serial.println("Found Existing");
-    #endif
-    return msgQueue[foundread];
-  }
-
 
   CANFrame newFrame;
   uint32_t start = millis();
@@ -180,20 +126,6 @@ CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
     if ((newFrame.can_id & Mask)== Id){
       break;
     }
-    //Otherwise we add it to the queue
-    else {
-      #ifdef RATCAN_DEBUG
-      //Serial.println("Add unread MSG");
-      #endif
-      msgQueue[msgQueuePointer] = newFrame;
-      msgQueueFlags[msgQueuePointer] = 1;
-      msgQueuePointer += 1;
-
-      if (msgQueuePointer >= RATCAN_Queue_Size){
-        msgQueuePointer = 0;
-      }
-      dumpBuffer();
-    }
 
     // There also needs to be a time out here. It reaches this when messages are being received on the bus but it is not from whow e want
     now = millis();
@@ -209,26 +141,25 @@ CANFrame RATCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
   return newFrame;
 }
 
-int RATCAN::writeMSG(uint32_t IdAndFlags, const char* data, uint8_t length){
+int EQUCAN::writeMSG(uint32_t IdAndFlags, const char* data, uint8_t length){
     //Serial.println("Write to " + String(IdAndFlags));
     CAN.sendMsgBuf(IdAndFlags, 0, 0, CANFD::len2dlc(length), (const uint8_t*)data, true);
     //CAN_CLR_RECV();
     return 1;
 }
 
-int RATCAN::writeMSG_RTR(uint32_t IdAndFlags, const char* data, uint8_t length){
+int EQUCAN::writeMSG_RTR(uint32_t IdAndFlags, const char* data, uint8_t length){
     //Serial.println("Write to " + String(IdAndFlags));
     CAN.sendMsgBuf(IdAndFlags, 0, 1, CANFD::len2dlc(length), (const uint8_t*)data, true);
     //CAN_CLR_RECV();
     return 1;
 }
 
-bool RATCAN::available(){
+bool EQUCAN::available(){
   //Check if a message exists
-  for (int index = 0; index < RATCAN_Queue_Size; index++){
-    if (msgQueueFlags[index]){
-      return true;
-    }
+
+  if (frameQueued){
+    return true;
   }
 
   #ifdef RATCAN_USEISR
@@ -238,33 +169,19 @@ bool RATCAN::available(){
   #endif
 }
 
-bool RATCAN::availableFrom(uint32_t Id, uint32_t Mask){
-  //Check if a message exists
-  for (int index = 0; index < RATCAN_Queue_Size; index++){
-    if (msgQueueFlags[index]){
-      if ((msgQueue[index].can_id & Mask) == Id){
-        return true;
-      }
-    }
-  }
-
-
+bool EQUCAN::availableFrom(uint32_t Id, uint32_t Mask){
   //Otherwise read one into the buffer
   //CANFrame myFFrame;
   
   #ifdef RATCAN_USEISR
   if (RECV_FLAG){
-
     CAN.readMsgBuf(&(myFrame.can_dlc), myFrame.data);
     myFrame.can_id = CAN.getCanId();
     RECV_FLAG = false;
 
-    msgQueue[msgQueuePointer] = myFrame;
-    msgQueueFlags[msgQueuePointer] = 1;
-    msgQueuePointer += 1;
-
-    if (msgQueuePointer >= RATCAN_Queue_Size){
-      msgQueuePointer = 0;
+    if ((myFrame.can_id & Mask) == (Id & Mask)){
+      frameQueued = 1;
+      return true;
     }
   }
   
@@ -274,13 +191,14 @@ bool RATCAN::availableFrom(uint32_t Id, uint32_t Mask){
     CAN.readMsgBuf(&(myFrame.can_dlc), (byte*)myFrame.data);
     myFrame.can_id = CAN.getCanId();
 
-    msgQueue[msgQueuePointer] = myFrame;
-    msgQueueFlags[msgQueuePointer] = 1;
-    msgQueuePointer += 1;
+    
 
-    if (msgQueuePointer >= RATCAN_Queue_Size){
-      msgQueuePointer = 0;
+    if ((myFrame.can_id & Mask) == (Id & Mask)){
+      //Serial.println("Avail check");
+      frameQueued = 1;
+      return true;
     }
+
   }
   
   #endif
@@ -289,13 +207,10 @@ bool RATCAN::availableFrom(uint32_t Id, uint32_t Mask){
   return false;
 }
 
-void RATCAN::clearBuffer(){
-  //Mark all as available
-  for (int index = 0; index < RATCAN_Queue_Size; index++){
-    msgQueueFlags[index] = false;
-  }
+void EQUCAN::clearBuffer(){
+  frameQueued = 0;
 }
 
-RATCAN::~RATCAN(){
+EQUCAN::~EQUCAN(){
     // This is never called in an embedded environment
 }

@@ -5,7 +5,6 @@
 
 #define RATCAN_Speed CAN_125KBPS
 #define RATCAN_Datalen CanDataLength //The size of Canbus messages
-#define RATCAN_Queue_Size 64 // The number of "saved" messages awaiting read
 #define RATCAN_SPI_CS_PIN 21
 #define RATCAN_SPI_INT_PIN 7
 #define CAN_RTR 0x40000000
@@ -13,19 +12,14 @@
 //#define RATCAN_USEISR
 //#define RATCAN_DEBUG
 
-class RATCAN: public GenericCan {
+class EQUCAN: public GenericCan {
     private:
       int CS_PIN = 21;
       CANFrame myFrame;
-
-      CANFrame msgQueue[RATCAN_Queue_Size];
-      int msgQueuePointer = 0;
-      bool msgQueueFlags[RATCAN_Queue_Size];
-
-      void dumpBuffer();
+      int frameQueued = 0;
 
     public:
-        RATCAN();
+        EQUCAN();
 
         CANFrame readMSG() override;
         CANFrame readMSGFrom(uint32_t Id, uint32_t Mask) override;
@@ -39,5 +33,5 @@ class RATCAN: public GenericCan {
         bool available() override;
         bool availableFrom(uint32_t Id, uint32_t Mask) override;
 
-        ~RATCAN();
+        ~EQUCAN();
 };
