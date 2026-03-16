@@ -2,6 +2,8 @@
 #include <stdint.h>
 #include <fcntl.h>
 #include <chrono>
+#include <thread>
+
 
 //debug data dump
 void dumpBuffer(uint8_t* buffer, int size) {
@@ -175,29 +177,48 @@ bool WrappedCANBus::available() {
     return ret > 0;
 }
 
-bool WrappedCANBus::availableFrom(uint32_t Id, uint32_t Mask) {
-    for (const auto& frame : user_buffer) {
-        if ((frame.can_id & Mask) == (Id & Mask)) {
+
+bool WrappedCANBus::availableFrom(uint32_t Id, uint32_t Mask)
+{
+    // Check buffered frames first
+    for (const auto& f : user_buffer) {
+        if ((f.can_id & Mask) == (Id & Mask))
             return true;
-        }
     }
 
-    CANFrame new_frame;
-    while (this->available()){
-        new_frame = readFromSocket();
-        user_buffer.push_back(new_frame);
+    // Read all available full frames
+    while (available()) {
 
-        for (const auto& frame : user_buffer) {
-            if ((frame.can_id & Mask) == (Id & Mask)) {
+        struct can_frame f;
+        CANFrame temp_frame;
+        ssize_t n = recv(s, &f, sizeof(struct can_frame), MSG_DONTWAIT);
+
+        if (n == sizeof(struct can_frame)) {
+            temp_frame.can_id &= 0xFFF;
+
+            //Convert to CANFrame
+            temp_frame.can_id = f.can_id;
+            temp_frame.can_dlc = f.can_dlc;
+            memcpy(temp_frame.data, f.data, f.can_dlc);
+
+            user_buffer.push_back(temp_frame);
+
+            if ((f.can_id & Mask) == (Id & Mask))
                 return true;
-            }
+        }
+        else if (n == -1 && errno == EAGAIN) {
+            // No more data
+            break;
+        }
+        else {
+            // Partial read or error — discard
+            break;
         }
     }
-    
-    
 
     return false;
 }
+
 
 WrappedCANBus::~WrappedCANBus(){
     close(s);
