@@ -45,7 +45,7 @@ bool RoverCanMaster::EStop(uint8_t destID) {
     myCommand.clearCommand();
     uint16_t expected_response_can_id = generateCanID(destID, this->myID);
 
-    CANFrame receivedMSG = can.readMSGFrom(expected_response_can_id, 0xffffffff, 2000); // Netmask all 1s to make sure we get any
+    CANFrame receivedMSG = can.readMSGFromCommand(expected_response_can_id, 0xffffffff, 2000, command_id); // Netmask all 1s to make sure we get any
     memcpy(myCommand.getBuffer(),receivedMSG.data,8);
 
     myCommand.getNextUint8(); // Command Byte
@@ -72,7 +72,7 @@ bool RoverCanMaster::Calibrate(uint8_t destID, int motor_id) {
     myCommand.clearCommand();
     uint16_t expected_response_can_id = generateCanID(destID, this->myID);
 
-    CANFrame receivedMSG = can.readMSGFrom(expected_response_can_id, 0xffffffff, 2000); // Netmask all 1s to make sure we get any
+    CANFrame receivedMSG = can.readMSGFromCommand(expected_response_can_id, 0xffffffff, 2000, command_id); // Netmask all 1s to make sure we get any
     memcpy(myCommand.getBuffer(),receivedMSG.data,8);
 
     myCommand.getNextUint8(); // Command Byte
@@ -99,7 +99,7 @@ ReceivedState RoverCanMaster::SetMotorPosition(uint8_t destID, int motor_id, flo
     myCommand.clearCommand();
     uint16_t expected_response_can_id = generateCanID(destID, this->myID);
 
-    CANFrame receivedMSG = can.readMSGFrom(expected_response_can_id, 0xffffffff, 2000); // Netmask all 1s to make sure we get any
+    CANFrame receivedMSG =can.readMSGFromCommand(expected_response_can_id, 0xffffffff, 2000, command_id); // Netmask all 1s to make sure we get any
     memcpy(myCommand.getBuffer(),receivedMSG.data,8);
 
     myCommand.getNextUint8(); // Command Byte
@@ -128,7 +128,7 @@ ReceivedState RoverCanMaster::SetMotorSpeed(uint8_t destID, int motor_id, float 
     myCommand.clearCommand();
     uint16_t expected_response_can_id = generateCanID(destID, this->myID);
 
-    CANFrame receivedMSG = can.readMSGFrom(expected_response_can_id, 0xffffffff, 2000); // Netmask all 1s to make sure we get any
+    CANFrame receivedMSG = can.readMSGFromCommand(expected_response_can_id, 0xffffffff, 2000, command_id); // Netmask all 1s to make sure we get any
     memcpy(myCommand.getBuffer(),receivedMSG.data,8);
 
     myCommand.getNextUint8(); // Command Byte
@@ -156,7 +156,7 @@ ReceivedState RoverCanMaster::ToggleState(uint8_t destID, int motor_id, bool tog
     myCommand.clearCommand();
     uint16_t expected_response_can_id = generateCanID(destID, this->myID);
 
-    CANFrame receivedMSG = can.readMSGFrom(expected_response_can_id, 0xffffffff, 2000); // Netmask all 1s to make sure we get any
+    CANFrame receivedMSG = can.readMSGFromCommand(expected_response_can_id, 0xffffffff, 2000, command_id); // Netmask all 1s to make sure we get any
     memcpy(myCommand.getBuffer(),receivedMSG.data,8);
 
     myCommand.getNextUint8(); // Command Byte
@@ -184,7 +184,7 @@ std::pair<ReceivedState, float> RoverCanMaster::GetMotorPosition(uint8_t destID,
     myCommand.clearCommand();
     uint16_t expected_response_can_id = generateCanID(destID, this->myID);
 
-    CANFrame receivedMSG = can.readMSGFrom(expected_response_can_id, 0xffffffff, 2000); // Netmask all 1s to make sure we get any
+    CANFrame receivedMSG = can.readMSGFromCommand(expected_response_can_id, 0xffffffff, 2000, command_id); // Netmask all 1s to make sure we get any
     memcpy(myCommand.getBuffer(),receivedMSG.data,8);
 
     myCommand.getNextUint8(); // Command Byte
@@ -214,7 +214,7 @@ std::pair<ReceivedState, float> RoverCanMaster::GetMotorSpeed(uint8_t destID, in
     myCommand.clearCommand();
     uint16_t expected_response_can_id = generateCanID(destID, this->myID);
 
-    CANFrame receivedMSG = can.readMSGFrom(expected_response_can_id, 0xffff, 2000); // Netmask all 1s to make sure we get any
+    CANFrame receivedMSG = can.readMSGFromCommand(expected_response_can_id, 0xffffffff, 2000, command_id); // Netmask all 1s to make sure we get any
     memcpy(myCommand.getBuffer(),receivedMSG.data,8);
 
     myCommand.getNextUint8(); // Command Byte

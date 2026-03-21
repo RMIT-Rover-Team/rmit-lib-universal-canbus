@@ -154,6 +154,41 @@ CANFrame WrappedCANBus::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout
     }
 }
 
+CANFrame WrappedCANBus::readMSGFromCommand(uint32_t Id, uint32_t Mask, uint32_t timeout_ms, uint8_t command_id) 
+{
+    for (auto it = user_buffer.begin(); it != user_buffer.end(); ++it) {
+        if ((it->can_id & Mask) == (Id & Mask) && ((it->data[0] & 0xf0) >> 4) == command_id) {
+            CANFrame found_frame = *it;
+            user_buffer.erase(it);
+            return found_frame;
+        }
+    }
+
+    //Establish the start time
+    auto expiry = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
+
+    while (true){
+        //printf("Check Avail\n");
+        if (this->availableFrom(Id, Mask)){
+
+            //Fetch it from the buffer
+            for (auto it = user_buffer.begin(); it != user_buffer.end(); ++it) {
+                if ((it->can_id & Mask) == (Id & Mask) && ((it->data[0] & 0xf0) >> 4) == command_id) {
+                    CANFrame found_frame = *it;
+                    user_buffer.erase(it);
+                    return found_frame;
+                }
+            }
+        }
+
+        //determine if time has expired
+        if (std::chrono::steady_clock::now() >= expiry) { // expired }
+            printf("Timeout awaiting %02x\n",Id);
+            return {};
+        }
+    }
+}
+
 void WrappedCANBus::clearBuffer() {
     user_buffer.clear();
 
