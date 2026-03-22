@@ -17,7 +17,7 @@ class GenericCan {
         virtual CANFrame readMSG() = 0;
         virtual CANFrame readMSGFrom(uint32_t Id, uint32_t Mask) = 0;
         virtual CANFrame readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms) = 0;
-        virtual CANFrame readMSGFromCommand(uint32_t Id, uint32_t Mask, uint32_t timeout_ms, uint8_t command_id) = 0;
+        virtual CANFrame readReturnMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms, uint32_t command_id) = 0;
         virtual int writeMSG(uint32_t IdAndFlags, const char* data, uint8_t length) = 0;
         virtual void clearBuffer() = 0;
         virtual bool available() = 0;

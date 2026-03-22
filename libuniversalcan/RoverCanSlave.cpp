@@ -106,12 +106,10 @@ void RoverCanSlave::listen() {
             //printf("Get motor speed requested\n");
             floatResult = (*handleGetMotorPosition)(MotorOrChannelID);
             break;
-
         case CMD_REQUEST_DATAPOINT:
             //printf("Request data point requested\n");
             floatResult = (*handleRequestDataPoint)(identifier_id, MotorOrChannelID);
             break;
-
         case CMD_PING:
             //Pong!
             memcpy(&floatResult, "PONG", 4);

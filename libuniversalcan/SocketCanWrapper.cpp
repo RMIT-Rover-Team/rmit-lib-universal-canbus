@@ -3,6 +3,7 @@
 #include <fcntl.h>
 #include <chrono>
 #include <thread>
+#include <iostream>
 
 
 //debug data dump
@@ -153,39 +154,45 @@ CANFrame WrappedCANBus::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout
         }
     }
 }
-
-CANFrame WrappedCANBus::readMSGFromCommand(uint32_t Id, uint32_t Mask, uint32_t timeout_ms, uint8_t command_id) 
-{
-    for (auto it = user_buffer.begin(); it != user_buffer.end(); ++it) {
-        if ((it->can_id & Mask) == (Id & Mask) && ((it->data[0] & 0xf0) >> 4) == command_id) {
-            CANFrame found_frame = *it;
-            user_buffer.erase(it);
-            return found_frame;
-        }
-    }
-
-    //Establish the start time
+CANFrame WrappedCANBus::readReturnMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms, uint32_t command_id) {
     auto expiry = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
 
-    while (true){
-        //printf("Check Avail\n");
-        if (this->availableFrom(Id, Mask)){
+    while (true) {
+        // Look through the buffer for the SPECIFIC frame (ID + Command)
+        for (auto it = user_buffer.begin(); it != user_buffer.end(); ++it) {
+            uint32_t msg_id = it->can_id & Mask;
+            uint32_t target_id = Id & Mask;
+            
+            // Use uint8_t cast to prevent sign-extension issues
+            uint32_t msg_command = (static_cast<uint8_t>(it->data[0]) & 0xf0) >> 4;
 
-            //Fetch it from the buffer
-            for (auto it = user_buffer.begin(); it != user_buffer.end(); ++it) {
-                if ((it->can_id & Mask) == (Id & Mask) && ((it->data[0] & 0xf0) >> 4) == command_id) {
-                    CANFrame found_frame = *it;
-                    user_buffer.erase(it);
-                    return found_frame;
-                }
+            if (msg_id == target_id && msg_command == command_id) {
+                CANFrame found_frame = *it;
+                user_buffer.erase(it);
+                return found_frame;
             }
         }
 
-        //determine if time has expired
-        if (std::chrono::steady_clock::now() >= expiry) { // expired }
-            printf("Timeout awaiting %02x\n",Id);
-            return {};
+        // If not in buffer, try to pull more from the hardware
+        if (available()) {
+            struct can_frame f;
+            ssize_t n = recv(s, &f, sizeof(struct can_frame), MSG_DONTWAIT);
+            if (n == sizeof(struct can_frame)) {
+                CANFrame new_frame;
+                new_frame.can_id = f.can_id;
+                new_frame.can_dlc = f.can_dlc;
+                memcpy(new_frame.data, f.data, 8);
+                user_buffer.push_back(new_frame);
+                continue; // Go back to the top to check this new frame in the buffer
+            }
         }
+
+        if (std::chrono::steady_clock::now() >= expiry) {
+            return {}; // Timeout
+        }
+
+        // IMPORTANT: Prevent 100% CPU usage
+        std::this_thread::sleep_for(std::chrono::microseconds(500));
     }
 }
 
