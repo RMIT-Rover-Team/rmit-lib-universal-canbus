@@ -7,50 +7,64 @@
 #include <cstring>
 #include <stdint.h>
 
-
-#define MASTER_CAN_ID 0
-
-struct ReceivedState {
-    int motor_id;
-    bool error_flag;
-    bool uncallibrated_flag;
+enum Payload
+{
+  ARM_END_EFFECTOR,
+  SCIENCE,
+  EXCAVATOR,
+  GIMBAL,
+  PDB,
 };
 
-struct Datapoint {
-    int from;
-    int stream_id;
-    int channel_id;
+enum GroupId
+{
+  ONBOARD = 0x0,
+  PAYLOAD = 0x2,
 };
 
-namespace CommandByteLayout {
-    constexpr uint8_t MOTOR_ID_POS = 4;
-    constexpr uint8_t STATE_BIT_POS = 3;
+enum CommandId
+{
+  PING = 0x0,
+  ESTOP = 0x1,
+  TXINT8 = 0x2,
+  TXINT16 = 0x3,
+  TXFLOAT = 0x4,
+  TXDATA = 0x5,
+};
+
+namespace CommandByteLayout
+{
+  constexpr uint8_t MOTOR_ID_POS = 4;
+  constexpr uint8_t STATE_BIT_POS = 3;
 }
 
+class RoverCanMaster
+{
+public:
+  /// @brief Constructs the CAN Master
+  /// @param myCan Appropriate CAN Interface. If on Linux, use SocketCanWrapper. If on embedded, use EQUCAN.
+  /// @param myID The Master's CAN id
+  RoverCanMaster(GenericCan &myCan, uint8_t myID);
 
-class RoverCanMaster {
-    private:
-        GenericCan& can;
-        uint8_t myID;
-        uint8_t identifierCounter;
+  void ping(uint8_t group, uint8_t device);
+  void estop(uint8_t group, uint8_t device);
+  void tx_int8(uint8_t group, uint8_t device, int8_t[8]);
+  void tx_int16(uint8_t group, uint8_t device, int16_t integers[4]);
+  void tx_float(uint8_t group, uint8_t device, float integers[4]);
+  /// @brief Send an arbitrary byte buffer
+  /// @param group Group of intended device
+  /// @param device Identifier of intended device
+  /// @param data Arbitrary byte buffer
+  void tx_data(uint8_t group, uint8_t device, uint8_t data[8]);
 
-        uint16_t generateCanID(uint8_t source, uint8_t dest);
-        ReceivedState convertReceivedState(CANFrame &receivedMSG);
+private:
+  GenericCan &can;
+  uint8_t my_id;
 
-
-    public:
-        RoverCanMaster(GenericCan& myCan, uint8_t myID);
-
-        bool EStop(uint8_t destID);
-        bool Calibrate(uint8_t destID,int motor_id);
-        ReceivedState SetMotorPosition(uint8_t destID, int motor_id, float position);
-        ReceivedState SetMotorSpeed(uint8_t destID, int motor_id, float speed);
-        ReceivedState ToggleState(uint8_t destID, int motor_id, bool toggle_state);
-        std::pair<ReceivedState, float> GetMotorPosition(uint8_t destID, int motor_id);
-        std::pair<ReceivedState, float> GetMotorSpeed(uint8_t destID, int motor_id);
-        std::pair<Datapoint, float> BroadcastDataPoint();
-        std::pair<Datapoint, float> RequestDataPoint(uint8_t destID,int stream_id, int channel_id);
-        bool ping(uint8_t destID);
-
-
+  /// @brief Generates a CAN Bus header.
+  /// @param group The group ID of the device
+  /// @param device The device ID of the device
+  /// @param command The command to be used
+  /// @return Returns the header frame
+  uint16_t generate_header(uint8_t group, uint8_t device, uint8_t command);
 };

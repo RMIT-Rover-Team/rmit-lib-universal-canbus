@@ -44,6 +44,28 @@ void Command::addFloat(float value){
   dataIndex += sizeof(float);
 }
 
+// adds an int8
+void Command::addInt8(int8_t value) {
+  c8.value = value;
+  
+  for (int i = 0; i < sizeof(int8_t); i++) {
+    buffer[dataIndex+i] = c8.data[i];
+  }
+
+  dataIndex += sizeof(int8_t);
+}
+
+// adds an int8
+void Command::addInt16(int16_t value) {
+  c16.value = value;
+  
+  for (int i = 0; i < sizeof(int16_t); i++) {
+    buffer[dataIndex+i] = c16.data[i];
+  }
+
+  dataIndex += sizeof(int16_t);
+}
+
 //adds a uint8
 void Command::addUInt8(uint8_t value){
   cU8.value = value;

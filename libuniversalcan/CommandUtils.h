@@ -2,7 +2,7 @@
 #include <stdint.h>
 
 #define maximumCommandLength 8
-#define dataStartIndex 0;
+#define dataStartIndex 0
 
 
 //Command Structure
@@ -11,6 +11,16 @@
 // Byte 3-7 - Data
 
 //Builds command, returns length of command written to buffer
+
+union convert8 {
+  int8_t value;
+  unsigned char data[sizeof(int8_t)];
+};
+
+union convert16 {
+  int16_t value;
+  unsigned char data[sizeof(int16_t)];
+};
 
 union convertU8 {
   uint8_t value;
@@ -45,6 +55,8 @@ class Command {
     int dataIndex = dataStartIndex;
 
     //The conversion unions
+    union convert8 c8;
+    union convert16 c16;
     union convertU8 cU8;
     union convertU32 cU32;
     union convertU16 cU16;
@@ -75,6 +87,12 @@ class Command {
 
     //adds a float
     void addFloat(float value);
+
+    // adds an int8
+    void addInt8(int8_t value);
+
+    // adds an int16
+    void addInt16(int16_t value);
 
     //adds a uint8
     void addUInt8(uint8_t value);
