@@ -3,13 +3,15 @@
 #include "CommandUtils.h"
 #include <stdio.h>
 
+
 #ifdef __AVR__
 #include <string.h>
 #else
 #include <cstring>
 #endif
 
-RoverCanSlave::RoverCanSlave(uint8_t slave_id, GenericCan* can_bus) : can(can_bus) {
+RoverCanSlave::RoverCanSlave(uint8_t group_id, uint8_t device_id, GenericCan* can_bus)
+    : m_group_id(group_id), m_device_id(device_id), can(can_bus) {
     #ifdef DEBUG
         printf("CAN Slave initialized with ID: %02x", m_slave_id);
     #endif
@@ -30,7 +32,7 @@ void RoverCanSlave::listen() {
     //Await a message to me from any device
     //Upper 6 bits are the destination, lower 6 bits are the source
     //This means that the netmask should be 0xfc0 (0b111111000000)
-    CANFrame receivedMSG = can->readMSGFrom(this->m_slave_id << 6, 0xfc0, 500);
+    CANFrame receivedMSG = can->readMSGFrom(this->m_slave_id << 7, 0xfc0, 500);
     
     //This prevents the function from running further and sending the dummy msg
     if (receivedMSG.can_id == 0){
@@ -140,9 +142,9 @@ void RoverCanSlave::noBlockListenTick() {
 
     
     //Await a message to me from any device
-    //Upper 6 bits are the destination, lower 6 bits are the source
-    //This means that the netmask should be 0xfc0 (0b111111000000)
-    if (can->availableFrom(this->m_slave_id << 6, 0xfc0)){
+    //Upper 7 bits include the group and destination, with the lower 4 bits being the command
+    //This means that the netmask should be 0x7f0 (0b111111100000)
+    if (can->availableFrom(this->m_slave_id << 6, 0x7f0)){
         CANFrame receivedMSG = can->readMSGFrom(this->m_slave_id << 6, 0xfc0);
 
         //Extract the command and identifier
