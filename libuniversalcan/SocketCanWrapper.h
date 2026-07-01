@@ -32,9 +32,10 @@ class WrappedCANBus: public GenericCan {
 
         CANFrame readFromSocket();
     public:
-        WrappedCANBus(const char* interfaceName);
-        WrappedCANBus(const char* interfaceName, canid_t can_ids[8], canid_t can_masks[8]);
-
+        WrappedCANBus(const char* interface_name);
+        WrappedCANBus(const char* interface_name, canid_t can_ids[8], canid_t can_masks[8]);
+        void setup_canbus(const char* interface_name);
+        
         CANFrame readMSG() override;
         CANFrame readMSGFrom(uint32_t Id, uint32_t Mask) override;
         CANFrame readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms) override;

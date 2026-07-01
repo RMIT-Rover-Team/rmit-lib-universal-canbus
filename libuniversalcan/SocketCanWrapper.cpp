@@ -5,80 +5,18 @@
 #include <thread>
 #include <iostream>
 
-
-//debug data dump
-void dumpBuffer(uint8_t* buffer, int size) {
-  for (int i = 0; i < size; i++) {
-    printf("%02x ", buffer[i]);
-  }
-  printf("\n");
-}
-void dumpBuffer(char* buffer, int size) {
-  for (int i = 0; i < size; i++) {
-    printf("%02x ", (uint8_t)buffer[i]);
-  }
-  printf("\n");
+WrappedCANBus::WrappedCANBus(const char* interface_name){
+  setup_canbus(interface_name);
 }
 
-WrappedCANBus::WrappedCANBus(const char* interfaceName){
-  if ((s = socket(PF_CAN, SOCK_RAW, CAN_RAW)) < 0) {
-		perror("Open Socket");
-		throw 1;
-	}
 
-  //Copy interface name and tell the CANBus socket about it
-  strcpy(ifr.ifr_name, interfaceName);
-  if (ioctl(s, SIOCGIFINDEX, &ifr) < 0) {
-    perror("Set CAN Filters");
-    throw 3;
-  }
-
-  //Clear and assign the address
-  memset(&addr, 0, sizeof(addr));
-  addr.can_family = AF_CAN;
-	addr.can_ifindex = ifr.ifr_ifindex;
-
-  //Bind the socket
-  if (bind(s, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
-    perror("Bind Socket");
-		throw 2;
-	}
-
+WrappedCANBus::WrappedCANBus(const char* interface_name, canid_t can_ids[8], canid_t can_masks[8]){
+  setup_canbus(interface_name);
+  set_socket_filter(can_ids, can_masks);
 }
 
-WrappedCANBus::WrappedCANBus(const char* interfaceName, canid_t can_ids[8], canid_t can_masks[8]){
-  if ((s = socket(PF_CAN, SOCK_RAW, CAN_RAW)) < 0) {
-    perror("Open Socket");
-    throw 1;
-  }
-  struct can_filter rfilter[8];
-  for (int i=0; i<8; i++) {
-    rfilter[i].can_id   = can_ids[i];
-    rfilter[i].can_mask = can_masks[i];
-  }
-  // apply filters
-  if (setsockopt(s, SOL_CAN_RAW, CAN_RAW_FILTER, &rfilter, sizeof(rfilter)) < 0) {;
-    perror("Set CAN Filters");
-    throw 3; 
-  }
-
-  //Copy interface name and tell the CANBus socket about it
-  strcpy(ifr.ifr_name, interfaceName);
-  if (ioctl(s, SIOCGIFINDEX, &ifr) < 0) {
-    perror("Interface Index IOCTL");
-    throw 4;
-  }
-
-  //Clear and assign the address
-  memset(&addr, 0, sizeof(addr));
-  addr.can_family = AF_CAN;
-  addr.can_ifindex = ifr.ifr_ifindex;
-
-  //Bind the socket
-  if (bind(s, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
-    perror("Bind Socket");
-    throw 2;
-  }
+WrappedCANBus::~WrappedCANBus(){
+  close(s);
 }
 
 CANFrame WrappedCANBus::readFromSocket() {
@@ -296,12 +234,39 @@ bool WrappedCANBus::availableFrom(uint32_t Id, uint32_t Mask)
   return false;
 }
 
+// helper functions
+void WrappedCANBus::setup_canbus(const char* interface_name) {
+  if ((s = socket(PF_CAN, SOCK_RAW, CAN_RAW)) < 0) {
+		perror("Open Socket");
+		throw 1;
+	}
+
+  //Copy interface name and tell the CANBus socket about it
+  strcpy(ifr.ifr_name, interface_name);
+  if (ioctl(s, SIOCGIFINDEX, &ifr) < 0) {
+    perror("Set CAN Filters");
+    throw 3;
+  }
+
+  //Clear and assign the address
+  memset(&addr, 0, sizeof(addr));
+  addr.can_family = AF_CAN;
+	addr.can_ifindex = ifr.ifr_ifindex;
+
+  //Bind the socket
+  if (bind(s, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+    perror("Bind Socket");
+		throw 2;
+	}
+}
+
 void WrappedCANBus::set_socket_filter(canid_t can_ids[8], canid_t can_masks[8]) {
   struct can_filter rfilter[8];
   for (int i=0; i<8; i++) {
     rfilter[i].can_id   = can_ids[i];
     rfilter[i].can_mask = can_masks[i];
   }
+
   // apply filters
   if (setsockopt(s, SOL_CAN_RAW, CAN_RAW_FILTER, &rfilter, sizeof(rfilter)) < 0) {;
     perror("Set CAN Filters");
@@ -309,6 +274,16 @@ void WrappedCANBus::set_socket_filter(canid_t can_ids[8], canid_t can_masks[8]) 
   }
 }
 
-WrappedCANBus::~WrappedCANBus(){
-  close(s);
+//debug data dump
+void dumpBuffer(uint8_t* buffer, int size) {
+  for (int i = 0; i < size; i++) {
+    printf("%02x ", buffer[i]);
+  }
+  printf("\n");
+}
+void dumpBuffer(char* buffer, int size) {
+  for (int i = 0; i < size; i++) {
+    printf("%02x ", (uint8_t)buffer[i]);
+  }
+  printf("\n");
 }

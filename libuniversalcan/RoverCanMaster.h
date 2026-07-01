@@ -59,6 +59,7 @@ public:
   /// @param device Identifier of intended device
   /// @param data Arbitrary byte buffer
   void tx_data(uint8_t group, uint8_t device, uint8_t data[8]);
+  void tx_data2(uint8_t group, uint8_t device, uint8_t data[8]);
 
   void start_listen_thread();
 private:

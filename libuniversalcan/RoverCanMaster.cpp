@@ -83,7 +83,7 @@ void RoverCanMaster::tx_int16(uint8_t group, uint8_t device, int16_t numbers[4])
   can.writeMSG(canbus_header, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 }
 
-void RoverCanMaster::tx_float(uint8_t group, uint8_t device, float numbers[4]) {
+void RoverCanMaster::tx_float(uint8_t group, uint8_t device, float numbers[2]) {
   printf("Tx_float");
   Command myCommand;
 
@@ -109,13 +109,26 @@ void RoverCanMaster::tx_data(uint8_t group, uint8_t device, uint8_t data[8]) {
   can.writeMSG(canbus_header, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 }
 
-void listen_thread() {
-  std::cout << "Listen thread started!" << std::endl;
+void RoverCanMaster::tx_data2(uint8_t group, uint8_t device, uint8_t data[8]) {
+  printf("Tx_data");
+  Command myCommand;
   
+  uint16_t canbus_header = generate_header(group, device, CommandID::TXDATA);
+
+  for (int i = 0; i < 8; i++) {
+    myCommand.addUInt8(data[i]);
+  }
+
+  can.writeMSG(canbus_header, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 }
 
-void RoverCanMaster::start_listen_thread() {
-  std::thread listen(listen_thread);
+// void listen_thread() {
+//   std::cout << "Listen thread started!" << std::endl;
+  
+// }
+
+// void RoverCanMaster::start_listen_thread() {
+//   std::thread listen(listen_thread);
 
 
-}
+// }
