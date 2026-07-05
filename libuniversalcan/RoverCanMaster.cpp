@@ -8,6 +8,7 @@
 #include "RoverCanMaster.h"
 #include "GenericCan.h"
 #include "CommandUtils.h"
+#include "CanTypes.h"
 #include <iostream>
 #include <utility>
 #include <tuple>

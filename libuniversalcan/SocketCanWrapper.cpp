@@ -58,9 +58,9 @@ CANFrame WrappedCANBus::readMSG() {
   return readFromSocket();
 }
 
-int WrappedCANBus::writeMSG(uint32_t IdAndFlags, const char* data, uint8_t length) {
+int WrappedCANBus::writeMSG(canid_t id, const char* data, uint8_t length) {
   struct can_frame local_frame;
-  local_frame.can_id = IdAndFlags;
+  local_frame.can_id = id;
   local_frame.can_dlc = (length > 8) ? 8: length; //We only support 8 byte packets
 
   memset(local_frame.data, 0, 8);
@@ -71,9 +71,9 @@ int WrappedCANBus::writeMSG(uint32_t IdAndFlags, const char* data, uint8_t lengt
   return write(s, &local_frame, sizeof(can_frame)) != sizeof(can_frame);
 }
 
-CANFrame WrappedCANBus::readMSGFrom(uint32_t Id, uint32_t Mask) {
+CANFrame WrappedCANBus::readMSGFrom(canid_t id, uint32_t mask) {
   for (auto it = user_buffer.begin(); it != user_buffer.end(); ++it) {
-    if ((it->can_id & Mask) == (Id & Mask)) {
+    if ((it->can_id & mask) == (id & mask)) {
       CANFrame found_frame = *it;
       user_buffer.erase(it);
       return found_frame;
@@ -88,7 +88,7 @@ CANFrame WrappedCANBus::readMSGFrom(uint32_t Id, uint32_t Mask) {
       //return {};
     }
     
-    if ((new_frame.can_id & Mask) == (Id & Mask)) {
+    if ((new_frame.can_id & mask) == (id & mask)) {
       return new_frame;
     } else {
       user_buffer.push_back(new_frame);

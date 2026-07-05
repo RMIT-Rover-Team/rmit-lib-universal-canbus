@@ -2,6 +2,7 @@
 #include <gmock/gmock.h>
 #include "RoverCanMaster.h"
 #include "SocketCanWrapper.h"
+#include "CanTypes.h"
 
 using ::testing::_;
 using ::testing::ElementsAre;
@@ -20,6 +21,17 @@ protected:
   // Instantiate the class under test
   RoverCanMaster *master;
 
+  static void SetUpTestSuite() {
+    system("sudo modprobe vcan");
+    system("sudo ip link add dev vcan0 type vcan");
+    system("sudo ip link set up vcan0");
+  }
+  
+  static void TearDownTestSuite() {
+    int ret = system("sudo ip link delete vcan0 2>/dev/null");
+    (void)ret;
+  }
+  
   void SetUp() override {
     master = new RoverCanMaster(mock_can, master_id);
   }

@@ -11,7 +11,7 @@
 class SocketCanWrapperTest : public ::testing::Test {
 protected:
   WrappedCANBus* canbus;
-  int receiver_socket;
+  int test_socket;
 
   static void SetUpTestSuite() {
     system("sudo modprobe vcan");
@@ -27,8 +27,7 @@ protected:
   void SetUp() override {
     canbus = new WrappedCANBus("vcan0");
 
-    
-    if ((receiver_socket = socket(PF_CAN, SOCK_RAW, CAN_RAW)) < 0) {
+    if ((test_socket = socket(PF_CAN, SOCK_RAW, CAN_RAW)) < 0) {
       perror("Open Socket");
       throw 1;
     }
@@ -36,7 +35,7 @@ protected:
     struct ifreq ifr;
 
     strcpy(ifr.ifr_name, "vcan0");
-    if (ioctl(receiver_socket, SIOCGIFINDEX, &ifr) < 0) {
+    if (ioctl(test_socket, SIOCGIFINDEX, &ifr) < 0) {
       perror("Set CAN Filters");
       throw 1;
     }
@@ -46,7 +45,7 @@ protected:
     addr.can_family = AF_CAN;
     addr.can_ifindex = ifr.ifr_ifindex;
     
-    if (bind(receiver_socket, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+    if (bind(test_socket, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
       perror("Bind Socket");
       throw 1;
     }
@@ -59,6 +58,33 @@ protected:
 
   void TearDown() override {
     delete canbus;
+  }
+
+  // HELPER FUNCTIONS
+  /// @brief Generates an arbitration id for the CAN Bus packet. Follows the CAN Bus 3.0 Standard
+  /// @param group The group of devices to send the CAN Bus message to
+  /// @param device The device to send the CAN Bus message to
+  /// @param command The command to send
+  /// @return 
+  canid_t generate_header(uint8_t group, uint8_t device, uint8_t command) {
+    uint16_t header = 0;
+    
+    header |= (group & 0x3) << 9;
+    header |= (device & 0x1f) << 4;
+    header |= (command & 0xf);
+    
+    return header;
+  }
+
+  can_frame generate_frame(canid_t id, const char* data) {
+    struct can_frame frame;
+    frame.can_id = id;
+    frame.can_dlc = (sizeof(data) > 8) ? 8: sizeof(data);
+
+    memset(frame.data, 0, 8);
+    memcpy(frame.data, data, sizeof(data));
+
+    return frame;
   }
 };
 
@@ -82,16 +108,61 @@ protected:
 // void set_socket_filter(canid_t can_ids[8], canid_t can_masks[8]);
 
 // --- Test Cases ---
-TEST_F(SocketCanWrapperTest, WriteMSG) {
-  int8_t test_numbers[8] = {1, -2, 3, -4, 5, -6, 7, -8};
-  int nbytes;
-  struct can_frame frame;
+TEST_F(SocketCanWrapperTest, WriteMSGOnce) {
+  const int8_t test_numbers[8] = {1, -2, 3, -4, 5, -6, 7, -8};
   
   canbus->writeMSG(0, reinterpret_cast<const char*>(test_numbers), 8);
 
-  nbytes = read(receiver_socket, &frame, sizeof(struct can_frame));
+  struct can_frame frame;
+  int nbytes = read(test_socket, &frame, sizeof(struct can_frame));
 
   for(int i = 0; i < 8; ++i) {
     EXPECT_EQ(static_cast<int8_t>(frame.data[i]), test_numbers[i]);
+  }
+}
+
+TEST_F(SocketCanWrapperTest, ReadMSGOnce) {
+  const int8_t test_numbers[8] = {1, -2, 3, -4, 5, -6, 7, -8};
+  const int group = 2, device = 31, command = 5;
+  const canid_t id = generate_header(group, device, command);
+
+  struct can_frame frame = generate_frame(id, reinterpret_cast<const char*>(test_numbers));
+
+  write(test_socket, &frame, sizeof(can_frame));
+  
+  CANFrame received_frame = canbus->readMSG();
+  for(int i = 0; i < 8; ++i) {
+    EXPECT_EQ(static_cast<int8_t>(received_frame.data[i]), test_numbers[i]);
+  }
+}
+
+// READ MSG TESTS 
+TEST_F(SocketCanWrapperTest, ReadMSGFromOnce) {
+  // var initialization
+  const int8_t test_numbers[8] = {1, -2, 3, -4, 5, -6, 7, -8};
+  const int group = 2, device = 31, command = 5;
+  const canid_t id = generate_header(group, device, command);
+
+  struct can_frame frame = generate_frame(id, reinterpret_cast<const char*>(test_numbers));
+  write(test_socket, &frame, sizeof(can_frame));
+  
+  CANFrame received_frame = canbus->readMSGFrom(id, 0b11111110000);
+  for(int i = 0; i < 8; ++i) {
+    EXPECT_EQ(static_cast<int8_t>(received_frame.data[i]), test_numbers[i]);
+  }
+}
+
+TEST_F(SocketCanWrapperTest, ReadMSGFromOnceWithGarbage) {
+  const int8_t test_numbers[8] = {1, -2, 3, -4, 5, -6, 7, -8};
+  const int group = 2, device = 31, command = 5;
+  const canid_t id = generate_header(group, device, command);
+
+  struct can_frame frame = generate_frame(id, reinterpret_cast<const char*>(test_numbers));
+
+  write(test_socket, &frame, sizeof(can_frame));
+  
+  CANFrame received_frame = canbus->readMSGFrom(id, 0b11111110000);
+  for(int i = 0; i < 8; ++i) {
+    EXPECT_EQ(static_cast<int8_t>(received_frame.data[i]), test_numbers[i]);
   }
 }
