@@ -192,12 +192,12 @@ TEST_F(RoverCanMasterTest, ConfigureSocketHardwareFiltersAndRead)
   transmit_msg.can_dlc = 8;
   std::memset(transmit_msg.data, 9, 8);
 
-  EXPECT_CALL(mock_can, availableFrom(0b1111, HeaderMask::CMD_BR_MASK))
+  EXPECT_CALL(mock_can, available())
     .WillOnce(::testing::Return(true))
     .WillOnce(::testing::Return(true))
     .WillRepeatedly(::testing::Return(false));
 
-  EXPECT_CALL(mock_can, readMSGFrom(0b1111, HeaderMask::CMD_BR_MASK))
+  EXPECT_CALL(mock_can, readMSG())
     .WillOnce(::testing::Return(transmit_msg))
     .WillOnce(::testing::Return(broadcast_msg));
 

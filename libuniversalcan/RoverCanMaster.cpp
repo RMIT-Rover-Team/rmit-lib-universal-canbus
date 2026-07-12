@@ -126,8 +126,8 @@ void RoverCanMaster::tx_data2(uint8_t group, uint8_t device, uint8_t data[8]) {
 void RoverCanMaster::listen_thread() {
   std::cout << "Listen thread started!" << std::endl;
   while (listening) {
-    if (can.availableFrom(0b1111, HeaderMask::CMD_BR_MASK)){
-      CANFrame message = can.readMSGFrom(0b1111, HeaderMask::CMD_BR_MASK);
+    if (can.available()){
+      CANFrame message = can.readMSG();
       int group_id  = (message.can_id &
                         HeaderMask::GROUP_MASK) >>
                         HeaderLayout::DEVICE_ID_SIZE + HeaderLayout::CMD_ID_SIZE;
