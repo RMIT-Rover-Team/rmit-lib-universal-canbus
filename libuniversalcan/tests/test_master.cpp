@@ -11,13 +11,20 @@ class MockCanWrapper : public WrappedCANBus {
 public:
   MockCanWrapper() : WrappedCANBus("vcan0") {}
   MOCK_METHOD(int, writeMSG, (uint32_t IdAndFlags, const char *data, uint8_t length), (override));
+  MOCK_METHOD(bool, available, (), (override));
+  MOCK_METHOD(CANFrame, readMSG, (), (override));
+  MOCK_METHOD(bool, availableFrom, (uint32_t Id, uint32_t Mask), (override));
+  MOCK_METHOD(CANFrame, readMSGFrom, (canid_t id, uint32_t mask), (override));
+  MOCK_METHOD(void, set_socket_filter, (canid_t* can_ids, canid_t* can_masks), (override));
 };
 
 // 2. Test Fixture for common setup
 class RoverCanMasterTest : public ::testing::Test {
 protected:
   MockCanWrapper mock_can;
-  uint8_t master_id = 1;
+  uint8_t group_id = 3;
+  uint8_t device_id = 31;
+  uint32_t master_id = (group_id << 5) | (device_id);
   // Instantiate the class under test
   RoverCanMaster *master;
 
@@ -33,7 +40,7 @@ protected:
   }
   
   void SetUp() override {
-    master = new RoverCanMaster(mock_can, master_id);
+    master = new RoverCanMaster(mock_can);
   }
 
   void TearDown() override {
@@ -162,4 +169,49 @@ TEST_F(RoverCanMasterTest, TxDataSendsCorrectPayloadData)
     });
 
   master->tx_data(group, device, test_data);
+}
+
+TEST_F(RoverCanMasterTest, ConfigureSocketHardwareFiltersAndRead)
+{
+  canid_t expected_ids[8] = {0};
+  canid_t expected_masks[8] = {0};
+  expected_ids[0]   = CommandID::BRINT8;
+  expected_masks[0] = HeaderMask::CMD_MASK;
+
+  EXPECT_CALL(mock_can, set_socket_filter(_, _))
+    .Times(1);
+  mock_can.set_socket_filter(expected_ids, expected_masks);
+
+  CANFrame broadcast_msg;
+  broadcast_msg.can_id = (2 << 9) | (2 << 4) | CommandID::BRINT8;
+  broadcast_msg.can_dlc = 8;
+  std::memset(broadcast_msg.data, 5, 8);
+
+  CANFrame transmit_msg;
+  transmit_msg.can_id = (2 << 9) | (2 << 4) | CommandID::TXINT8;
+  transmit_msg.can_dlc = 8;
+  std::memset(transmit_msg.data, 9, 8);
+
+  EXPECT_CALL(mock_can, availableFrom(0b1111, HeaderMask::CMD_BR_MASK))
+    .WillOnce(::testing::Return(true))
+    .WillOnce(::testing::Return(true))
+    .WillRepeatedly(::testing::Return(false));
+
+  EXPECT_CALL(mock_can, readMSGFrom(0b1111, HeaderMask::CMD_BR_MASK))
+    .WillOnce(::testing::Return(transmit_msg))
+    .WillOnce(::testing::Return(broadcast_msg));
+
+  
+  master->handle_br_int8 = +[](uint8_t group, uint8_t device, int8_t data[8]) {
+      EXPECT_EQ(group, 2);
+      EXPECT_EQ(device, 2);
+      EXPECT_EQ(data[0], 5);
+  };
+
+  master->start_listen_thread();
+  
+  std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  
+  master->stop_listen_thread();
+
 }

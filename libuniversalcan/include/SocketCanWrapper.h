@@ -50,7 +50,7 @@ class WrappedCANBus: public GenericCan {
 
         void disableLoopback();
         
-        void set_socket_filter(canid_t can_ids[8], canid_t can_masks[8]);
+        virtual void set_socket_filter(canid_t can_ids[8], canid_t can_masks[8]);
 
         ~WrappedCANBus();
 };

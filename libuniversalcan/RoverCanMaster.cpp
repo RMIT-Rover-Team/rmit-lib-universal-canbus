@@ -25,8 +25,8 @@
 // txfloat
 // txdata
 
-RoverCanMaster::RoverCanMaster(GenericCan& my_can, uint8_t master_id)
-  : can(my_can), master_id(master_id) {
+RoverCanMaster::RoverCanMaster(GenericCan& my_can)
+  : can(my_can){
 }
 
 
@@ -123,13 +123,87 @@ void RoverCanMaster::tx_data2(uint8_t group, uint8_t device, uint8_t data[8]) {
   can.writeMSG(canbus_header, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 }
 
-// void listen_thread() {
-//   std::cout << "Listen thread started!" << std::endl;
-  
-// }
+void RoverCanMaster::listen_thread() {
+  std::cout << "Listen thread started!" << std::endl;
+  while (listening) {
+    if (can.availableFrom(0b1111, HeaderMask::CMD_BR_MASK)){
+      CANFrame message = can.readMSGFrom(0b1111, HeaderMask::CMD_BR_MASK);
+      int group_id  = (message.can_id &
+                        HeaderMask::GROUP_MASK) >>
+                        HeaderLayout::DEVICE_ID_SIZE + HeaderLayout::CMD_ID_SIZE;
+      int device_id = (message.can_id &
+                        HeaderMask::DEVICE_MASK) >>
+                        HeaderLayout::CMD_ID_SIZE;
+      int cmd_id    = (message.can_id & 
+                        HeaderMask::CMD_MASK);
+    
+      switch(cmd_id) {
+        case CommandID::PING: {
+          (*handle_ping)();
+          break;
+        }
+        case CommandID::BRINT8: {
+          int8_t data[8];
+          for (int i = 0; i < 8; i++) {
+            data[i] = message.data[i];
+          }
+          (*handle_br_int8)(group_id, device_id, data);
+          break;
+        }
+        case CommandID::BRINT16: {
+          int16_t data[4];
+          for (int i = 0; i < 4; i++) {
+            uint32_t byte_1 = static_cast<uint8_t>(message.data[i * 2]);
+            uint32_t byte_0 = static_cast<uint8_t>(message.data[i * 2 + 1]);
 
-// void RoverCanMaster::start_listen_thread() {
-//   std::thread listen(listen_thread);
+            uint32_t raw_bytes =  (byte_1) << 8 |
+                                  byte_0;
+            
+            std::memcpy(&data[i], &raw_bytes, sizeof(int16_t));
+          }
+          (*handle_br_int16)(group_id, device_id, data);
+          break;
+        }
+        case CommandID::BRFLOAT: {
+          float data[2];
+          for (int i = 0; i < 2; i++) {
+            uint32_t byte_3 = static_cast<uint8_t>(message.data[i * 4]);
+            uint32_t byte_2 = static_cast<uint8_t>(message.data[i * 4 + 1]);
+            uint32_t byte_1 = static_cast<uint8_t>(message.data[i * 4 + 2]);
+            uint32_t byte_0 = static_cast<uint8_t>(message.data[i * 4 + 3]);
 
+            uint32_t raw_bytes =  (byte_3 << 24)  | 
+                                  (byte_2 << 16)  |
+                                  (byte_1 << 8)   | 
+                                  byte_0;
 
-// }
+            std::memcpy(&data[i], &raw_bytes, sizeof(float));
+          }
+          (*handle_br_float)(group_id, device_id, data);
+          break;
+        }
+        case CommandID::BRDATA: {
+          break;
+        }
+        case CommandID::BRDATA2: {
+          break;
+        }
+      }
+    }
+  }
+}
+
+void RoverCanMaster::start_listen_thread() {
+  if (listening) return;
+  listening = true;
+  listen_worker = std::thread(&RoverCanMaster::listen_thread, this);
+}
+
+void RoverCanMaster::stop_listen_thread() {
+    if (listening) {
+        listening = false;
+        if (listen_worker.joinable()) {
+            listen_worker.join();
+        }
+    }
+}
