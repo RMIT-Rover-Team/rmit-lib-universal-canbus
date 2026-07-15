@@ -139,7 +139,7 @@ void RoverCanMaster::listen_thread() {
     
       switch(cmd_id) {
         case CommandID::PING: {
-          (*handle_ping)();
+          (*handle_ping)(group_id, device_id);
           break;
         }
         case CommandID::BRINT8: {
