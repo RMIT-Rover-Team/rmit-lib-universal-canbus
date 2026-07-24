@@ -10,14 +10,13 @@
 #include <cstring>
 #endif
 
-RoverCanSlave::RoverCanSlave(uint8_t group_id, uint8_t device_id, GenericCan* can_bus)
-    : m_group_id(group_id), m_device_id(device_id), can(can_bus) {
+RoverCanSlave::RoverCanSlave(GenericCan* can_bus)
+    : can(can_bus) {
     #ifdef DEBUG
         printf("CAN Slave initialized with ID: %02x", m_slave_id);
     #endif
 
     //Set up everything
-    this->m_slave_id = slave_id;
     this->can = can_bus;
 
 }
