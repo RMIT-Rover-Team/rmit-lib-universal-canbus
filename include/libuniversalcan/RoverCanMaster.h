@@ -43,7 +43,7 @@ public:
   void tx_data(uint8_t group, uint8_t device, uint8_t data[8]);
   void tx_data2(uint8_t group, uint8_t device, uint8_t data[8]);
 
-  void (*handle_ping)();
+  void (*handle_ping)(uint8_t, uint8_t);
   void (*handle_br_int8)(uint8_t, uint8_t, int8_t[8]);
   void (*handle_br_int16)(uint8_t, uint8_t, int16_t[4]);
   void (*handle_br_float)(uint8_t, uint8_t, float[2]);

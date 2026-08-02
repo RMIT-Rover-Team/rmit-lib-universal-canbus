@@ -2,16 +2,31 @@
 #include "../libuniversalcan/RoverCanMaster.h"
 #include "../libuniversalcan/SocketCanWrapper.h"
 
+struct ReceivedState {
+    int motor_id;
+    bool error_flag;
+    bool uncallibrated_flag;
+};
+
+enum ExcavatorCommands {
+    
+}
+
 void printHelp(){
     std::cout << "Commands:" << std::endl;
     std::cout << "(p)ing - Tests if device is alive" << std::endl;
-    std::cout << "(e)stop - Stops a device" << std::endl;
-    std::cout << "(c)alibrate - Calibrates a device" << std::endl;
-    std::cout << "(sp) setpos - Sets a position" << std::endl;
-    std::cout << "(ss) setspeed - Sets a speed" << std::endl;
-    std::cout << "(t)oggle - Toggles switch to value" << std::endl;
-    std::cout << "(gp) getpos - Gets position" << std::endl;
-    std::cout << "(gs) getspeed - Gets speed" << std::endl;
+    std::cout << "(1) txint8 - Sends a int8 filled message" << std::endl;
+    std::cout << "(2) txint16 - Sends a int16 filled message" << std::endl;
+    std::cout << "(3) txfloat - Sends a float filled message" << std::endl;
+    std::cout << "(4) txdata - Sends a data filled message" << std::endl;
+    std::cout << "(5) txdata2 - Sends a data filled message" << std::endl;
+    // std::cout << "(e)stop - Stops a device" << std::endl;
+    // std::cout << "(c)alibrate - Calibrates a device" << std::endl;
+    // std::cout << "(sp) setpos - Sets a position" << std::endl;
+    // std::cout << "(ss) setspeed - Sets a speed" << std::endl;
+    // std::cout << "(t)oggle - Toggles switch to value" << std::endl;
+    // std::cout << "(gp) getpos - Gets position" << std::endl;
+    // std::cout << "(gs) getspeed - Gets speed" << std::endl;
     std::cout << "(h)elp - Prints this help" << std::endl;
     std::cout << "(q)uit - Exits the program" << std::endl;
 }
@@ -24,7 +39,7 @@ int main(int argc, char** argv){
     }
 
     WrappedCANBus myCan(argv[1]);
-    printf("Init Ratcan on %s\n", argv[1]);
+    printf("Init SocketCAN on %s\n", argv[1]);
 
     RoverCanMaster myMaster(myCan, MASTER_CAN_ID);
     printf("Init Master\n");
@@ -34,7 +49,6 @@ int main(int argc, char** argv){
     std::string command;
     int target, motorID;
     double value;
-    bool togVal;
     std::pair<ReceivedState, float> response;
     while (1){
         command = "";

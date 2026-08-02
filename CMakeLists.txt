@@ -1,0 +1,50 @@
+cmake_minimum_required(VERSION 3.20)
+
+project(UniversalCAN LANGUAGES CXX)
+
+include(CTest)
+include(FetchContent)
+
+find_package(Threads REQUIRED)
+
+add_library(universalcan
+    src/libuniversalcan/CommandUtils.cpp
+    src/libuniversalcan/RoverCanMaster.cpp
+    src/libuniversalcan/SocketCanWrapper.cpp
+)
+
+add_library(UniversalCAN::universalcan ALIAS universalcan)
+
+target_compile_features(universalcan PUBLIC cxx_std_17)
+
+target_include_directories(universalcan
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/libuniversalcan>
+        $<INSTALL_INTERFACE:include/libuniversalcan>
+)
+
+target_link_libraries(universalcan PRIVATE
+    Threads::Threads
+)
+
+option(UNIVERSALCAN_BUILD_UNICANMON "Build the UniCanMon terminal application" ON)
+
+if(UNIVERSALCAN_BUILD_UNICANMON)
+    add_subdirectory(tools/unicanmon)
+endif()
+
+if(BUILD_TESTING)
+    FetchContent_Declare(
+        googletest
+        GIT_REPOSITORY https://github.com/google/googletest.git
+        GIT_TAG v1.17.0
+        FIND_PACKAGE_ARGS 1.17.0 NAMES GTest
+        EXCLUDE_FROM_ALL
+        SYSTEM
+    )
+
+    set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+    FetchContent_MakeAvailable(googletest)
+
+    add_subdirectory(tests)
+endif()

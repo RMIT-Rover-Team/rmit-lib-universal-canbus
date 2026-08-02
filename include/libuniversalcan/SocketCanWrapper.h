@@ -39,7 +39,6 @@ class WrappedCANBus: public GenericCan {
         CANFrame readMSG() override;
         CANFrame readMSGFrom(uint32_t Id, uint32_t Mask) override;
         CANFrame readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms) override;
-        CANFrame readReturnMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms, uint32_t command_id) override;
 
         int writeMSG(uint32_t IdAndFlags, const char* data, uint8_t length) override;
 
