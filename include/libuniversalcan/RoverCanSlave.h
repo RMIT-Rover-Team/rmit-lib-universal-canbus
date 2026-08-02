@@ -22,7 +22,7 @@ typedef enum
 
 class RoverCanSlave {
 public:
-    RoverCanSlave(uint8_t group_id, uint8_t device_id, GenericCan* can_bus);
+    RoverCanSlave(GenericCan* can_bus);
 
     void listen();
     void noBlockListenTick();
