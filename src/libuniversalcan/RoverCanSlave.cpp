@@ -1,8 +1,4 @@
 #include "RoverCanSlave.h"
-#include "GenericCan.h"
-#include "CommandUtils.h"
-#include <stdio.h>
-
 
 #ifdef __AVR__
 #include <string.h>
@@ -10,307 +6,167 @@
 #include <cstring>
 #endif
 
+namespace {
+
+constexpr uint16_t kStandardCanIdMask = 0x7FF;
+constexpr uint8_t kPayloadLength = 8;
+
+}  // namespace
+
 RoverCanSlave::RoverCanSlave(GenericCan* can_bus)
-    : can(can_bus) {
-    #ifdef DEBUG
-        printf("CAN Slave initialized with ID: %02x", m_slave_id);
-    #endif
-
-    //Set up everything
-    this->can = can_bus;
-
-}
+    : can(can_bus) {}
 
 void RoverCanSlave::listen() {
-
-    //Command Buffer
-    Command myCommand;
-    Command returnCommand;
-
-    
-    //Await a message to me from any device
-    //Upper 6 bits are the destination, lower 6 bits are the source
-    //This means that the netmask should be 0xfc0 (0b111111000000)
-    CANFrame receivedMSG = can->readMSGFrom(this->m_slave_id << 7, 0xfc0, 500);
-    
-    //This prevents the function from running further and sending the dummy msg
-    if (receivedMSG.can_id == 0){
-        #ifdef DEBUG 
-        Serial.println("Timed out"); 
-        #endif
-        return; 
+    if (can == nullptr) {
+        return;
     }
 
-    //Extract the command and identifier
-    uint8_t command_id, identifier_id;
-    
-    //Decode the parameters
-    myCommand.clearCommand();
-    memcpy(myCommand.getBuffer(), receivedMSG.data, receivedMSG.can_dlc);
-
-    this->unpack4(myCommand.getNextUint8(), &command_id, &identifier_id);
-
-    //Get the dest and source so we can reply
-    uint8_t destination_id, source_id;
-    RoverCanSlave::parseCanID(receivedMSG.can_id, &destination_id, &source_id);
-
-    //Decode the message
-    uint8_t MotorOrChannelID, Flags;
-    RoverCanSlave::unpack4(myCommand.getNextUint8(), &MotorOrChannelID, &Flags);
-
-    //Debug dump the data
-    #ifdef DEBUG 
-    printf("Received from %02x to %02x command %02x identifier %02x\n", source_id, destination_id, command_id, identifier_id);
-    printf("Motor %02x Flags %02x\n", MotorOrChannelID, Flags);
-    #endif
-
-    //Extract the floating value
-    float received_data = myCommand.getNextFloat();
-
-    //Start building the return command
-    returnCommand.clearCommand();
-    //Add the command ID
-    returnCommand.addUInt8( RoverCanSlave::pack4(command_id, identifier_id) );
-
-    //Add motor ID and flags
-    returnCommand.addUInt8( RoverCanSlave::pack4(MotorOrChannelID, Flags) );
-
-    float floatResult = 0;
-
-    //Switch on the command
-    switch (command_id) {
-        case CMD_ESTOP:
-            //printf("E-Stop requested\n");
-            (*handleEStop)();
-            break;
-        case CMD_CALIBRATE_RESET:
-            //printf("Calibrate/reset requested\n");
-            (*handleCalibrate)(MotorOrChannelID);
-            break;
-        case CMD_SET_MOTOR_POSITION:
-            //printf("Set motor position requested\n");
-            (*handleSetMotorPosition)(MotorOrChannelID, received_data);
-            break;
-        case CMD_SET_MOTOR_SPEED:
-            //printf("Set motor speed requested\n");
-            (*handleSetMotorSpeed)(MotorOrChannelID, received_data);
-            break;
-        case CMD_TOGGLE_STATE:
-            //printf("Toggle state requested\n");
-            (*handleToggleState)(MotorOrChannelID, Flags);
-            break;
-        case CMD_GET_MOTOR_POSITION:
-            //printf("Get motor position requested\n");
-            floatResult = (*handleGetMotorPosition)(MotorOrChannelID);
-            break;
-        case CMD_GET_MOTOR_SPEED:
-            //printf("Get motor speed requested\n");
-            floatResult = (*handleGetMotorPosition)(MotorOrChannelID);
-            break;
-        case CMD_REQUEST_DATAPOINT:
-            //printf("Request data point requested\n");
-            floatResult = (*handleRequestDataPoint)(identifier_id, MotorOrChannelID);
-            break;
-        case CMD_PING:
-            //Pong!
-            memcpy(&floatResult, "PONG", 4);
-            break;
-
-        default:
-            //printf("Warning: received unknown command %02x\n", command_id);
-            break;
-    }
-
-    //Pack the return value
-    returnCommand.addFloat(floatResult);
-
-    #ifdef DEBUG
-    printf("Returning Float %lf\n", floatResult);
-    printf("Replying to %02x from %02x\n", source_id, destination_id);
-    #endif
-
-    //Send the return message
-    can->writeMSG(RoverCanSlave::generateCanID(destination_id, source_id), (char*)returnCommand.getBuffer(), returnCommand.getBufferLength());
-
+    dispatch(can->readMSG());
 }
 
 void RoverCanSlave::noBlockListenTick() {
-    //Command Buffer
-    Command myCommand;
-    Command returnCommand;
+    if (can == nullptr || !can->available()) {
+        return;
+    }
 
-    
-    //Await a message to me from any device
-    //Upper 7 bits include the group and destination, with the lower 4 bits being the command
-    //This means that the netmask should be 0x7f0 (0b111111100000)
-    if (can->availableFrom(this->m_slave_id << 6, 0x7f0)){
-        CANFrame receivedMSG = can->readMSGFrom(this->m_slave_id << 6, 0xfc0);
+    dispatch(can->readMSG());
+}
 
-        //Extract the command and identifier
-        uint8_t command_id, identifier_id;
-        
-        //Decode the parameters
-        myCommand.clearCommand();
-        memcpy(myCommand.getBuffer(), receivedMSG.data, receivedMSG.can_dlc);
+void RoverCanSlave::dispatch(const CANFrame& frame) {
+    uint8_t group_id = 0;
+    uint8_t device_id = 0;
+    uint8_t command_id = 0;
+    parse_can_id(
+        static_cast<uint16_t>(frame.can_id & kStandardCanIdMask),
+        &group_id,
+        &device_id,
+        &command_id
+    );
 
-        this->unpack4(myCommand.getNextUint8(), &command_id, &identifier_id);
+    const CommandID command = static_cast<CommandID>(command_id);
 
-        //Get the dest and source so we can reply
-        uint8_t destination_id, source_id;
-        RoverCanSlave::parseCanID(receivedMSG.can_id, &destination_id, &source_id);
+    if (command == PING) {
+        (*handle_ping)();
+        return;
+    }
 
-        //Decode the message
-        uint8_t MotorOrChannelID, Flags;
-        RoverCanSlave::unpack4(myCommand.getNextUint8(), &MotorOrChannelID, &Flags);
+    if (command == ESTOP) {
+        (*handle_estop)();
+        return;
+    }
 
-        //Debug dump the data
-        #ifdef DEBUG 
-        printf("Received from %02x to %02x command %02x identifier %02x\n", source_id, destination_id, command_id, identifier_id);
-        printf("Motor %02x Flags %02x\n", MotorOrChannelID, Flags);
-        #endif
+    // All typed and raw-data commands occupy the complete classic CAN payload.
+    // Reject short frames rather than decoding bytes that were never received.
+    if (frame.can_dlc < kPayloadLength) {
+        return;
+    }
 
-        //Extract the floating value
-        float received_data = myCommand.getNextFloat();
-
-        //Start building the return command
-        returnCommand.clearCommand();
-        //Add the command ID
-        returnCommand.addUInt8( RoverCanSlave::pack4(command_id, identifier_id) );
-
-        //Add motor ID and flags
-        returnCommand.addUInt8( RoverCanSlave::pack4(MotorOrChannelID, Flags) );
-
-        float floatResult = 0;
-
-        //Switch on the command
-        switch (command_id) {
-            case CMD_ESTOP:
-                //printf("E-Stop requested\n");
-                (*handleEStop)();
-                break;
-            case CMD_CALIBRATE_RESET:
-                //printf("Calibrate/reset requested\n");
-                (*handleCalibrate)(MotorOrChannelID);
-                break;
-            case CMD_SET_MOTOR_POSITION:
-                //printf("Set motor position requested\n");
-                (*handleSetMotorPosition)(MotorOrChannelID, received_data);
-                break;
-            case CMD_SET_MOTOR_SPEED:
-                //printf("Set motor speed requested\n");
-                (*handleSetMotorSpeed)(MotorOrChannelID, received_data);
-                break;
-            case CMD_TOGGLE_STATE:
-                //printf("Toggle state requested\n");
-                (*handleToggleState)(MotorOrChannelID, Flags);
-                break;
-            case CMD_GET_MOTOR_POSITION:
-                //printf("Get motor position requested\n");
-                floatResult = (*handleGetMotorPosition)(MotorOrChannelID);
-                break;
-            case CMD_GET_MOTOR_SPEED:
-                //printf("Get motor speed requested\n");
-                floatResult = (*handleGetMotorPosition)(MotorOrChannelID);
-                break;
-
-            case CMD_REQUEST_DATAPOINT:
-                //printf("Request data point requested\n");
-                floatResult = (*handleRequestDataPoint)(identifier_id, MotorOrChannelID);
-                break;
-
-            case CMD_PING:
-                //Pong!
-                memcpy(&floatResult, "PONG", 4);
-                break;
-
-            default:
-                //printf("Warning: received unknown command %02x\n", command_id);
-                break;
+    switch (command) {
+        case TXINT8: {
+            int8_t values[8] = {};
+            memcpy(values, frame.data, sizeof(values));
+            (*handle_tx_int8)(device_id, values);
+            break;
         }
 
-        //Pack the return value
-        returnCommand.addFloat(floatResult);
+        case TXINT16: {
+            int16_t values[4] = {};
+            memcpy(values, frame.data, sizeof(values));
+            (*handle_tx_int16)(device_id, values);
+            break;
+        }
 
-        #ifdef DEBUG
-        printf("Returning Float %lf\n", floatResult);
-        printf("Replying to %02x from %02x\n", source_id, destination_id);
-        #endif
+        case TXFLOAT: {
+            float values[2] = {};
+            memcpy(values, frame.data, sizeof(values));
+            (*handle_tx_float)(device_id, values);
+            break;
+        }
 
-        //Send the return message
-        can->writeMSG(RoverCanSlave::generateCanID(destination_id, source_id), (char*)returnCommand.getBuffer(), returnCommand.getBufferLength());
+        case TXDATA:
+        case TXDATA2: {
+            uint8_t values[8] = {};
+            memcpy(values, frame.data, sizeof(values));
+            if (command == TXDATA) {
+                (*handle_tx_data)(device_id, values);
+            } else {
+                (*handle_tx_data2)(device_id, values);
+            }
+            break;
+        }
 
+        default:
+            break;
     }
 }
 
-void RoverCanSlave::broadcastDP(int streamID, int channelID, double value){
-    Command myCommand;
-
-    const uint8_t command_id = 0x7;
-
-    uint16_t broadcast_can_id = RoverCanSlave::generateCanID(m_slave_id, 0xFF); // Broadcast to all
-
-    //Add Command and Stream
-    myCommand.addUInt8( ((command_id & 0x0f) << 4) | (streamID & 0x0f) );
-    // Add channel ID
-    myCommand.addUInt8( ((channelID & 0x0f) << 4) | (0 & 0x0f) );
-
-    //Add data point
-    myCommand.addFloat(value);
-
-    can->writeMSG(broadcast_can_id, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
+uint16_t RoverCanSlave::generate_can_id(
+    uint8_t group_id,
+    uint8_t device_id,
+    uint8_t command_id
+) {
+    return static_cast<uint16_t>(
+        ((group_id & 0x03) << 9) |
+        ((device_id & 0x1F) << 4) |
+        (command_id & 0x0F)
+    );
 }
 
-
-
-uint16_t RoverCanSlave::generateCanID(uint8_t source, uint8_t dest) {
-    uint16_t canID = 0;
-    canID |= (dest & 0x3f) << 6;
-    canID |= (source & 0x3f);
-    return canID;
+void RoverCanSlave::parse_can_id(
+    uint16_t can_id,
+    uint8_t* group_id,
+    uint8_t* device_id,
+    uint8_t* command_id
+) {
+    if (group_id != nullptr) {
+        *group_id = (can_id >> 9) & 0x03;
+    }
+    if (device_id != nullptr) {
+        *device_id = (can_id >> 4) & 0x1F;
+    }
+    if (command_id != nullptr) {
+        *command_id = can_id & 0x0F;
+    }
 }
 
-// Helper functions
-void RoverCanSlave::parseCanID(uint16_t can_id, uint8_t* dest_id, uint8_t* source_id) {
-    *dest_id = (can_id >> 6) & 0x3f;
-    *source_id = can_id & 0x3f;
+int RoverCanSlave::br_data(
+    uint8_t group_id,
+    uint8_t device_id,
+    const uint8_t data[8]
+) {
+    if (can == nullptr || data == nullptr) {
+        return 0;
+    }
+
+    return can->writeMSG(
+        generate_can_id(group_id, device_id, BRDATA),
+        reinterpret_cast<const char*>(data),
+        kPayloadLength
+    );
 }
 
-inline uint8_t RoverCanSlave::pack4(uint8_t A, uint8_t B) {
-    A &= 0x0f;
-    B &= 0x0f;
-    
-    return ((uint8_t)(A << 4) | B);
+int RoverCanSlave::br_data2(
+    uint8_t group_id,
+    uint8_t device_id,
+    const uint8_t data[8]
+) {
+    if (can == nullptr || data == nullptr) {
+        return 0;
+    }
+
+    return can->writeMSG(
+        generate_can_id(group_id, device_id, BRDATA2),
+        reinterpret_cast<const char*>(data),
+        kPayloadLength
+    );
 }
 
-inline void RoverCanSlave::unpack4(uint8_t IN, uint8_t *A, uint8_t *B) {
-    //Jonathan being smart and actually checking the pointers
-    if (A) *A = (IN >> 4) & 0x0f;
-    if (B) *B = IN & 0x0f;
-}
+void RoverCanSlave::handle_simple_call() {}
 
-//Default handlers
-void RoverCanSlave::handleSimpleCall() {
-    printf("Simple call\n");
-}
+void RoverCanSlave::handle_tx_int8_call(uint8_t, int8_t[8]) {}
 
-void RoverCanSlave::handleDirectCall(int target) {
-    printf("Direct call to %02x\n", target);
-}
+void RoverCanSlave::handle_tx_int16_call(uint8_t, int16_t[4]) {}
 
-void RoverCanSlave::handleSetFloatType(int target, double in) {
-    printf("Set float type of %02x to %lf\n", target, in);
-}
+void RoverCanSlave::handle_tx_float_call(uint8_t, float[2]) {}
 
-double RoverCanSlave::handleGetFloatType(int target) {
-    printf("Get float type of %02x\n", target);
-    return 0.123;
-}
-
-void RoverCanSlave::handleSetter(int target, uint8_t setV) {
-    printf("Setter of %02x to %i\n", target, setV); 
-}
-
-double RoverCanSlave::handleRequest(int streamID, int channelID) {
-    printf("Request data point of %02x Channel %02x\n", streamID, channelID);
-    return 0.123;
-}
+void RoverCanSlave::handle_tx_data_call(uint8_t, uint8_t[8]) {}

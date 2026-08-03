@@ -123,7 +123,7 @@ CANFrame EQUCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
     //delay(100);
 
     //If it is what we want, we break
-    if ((newFrame.can_id & Mask)== Id){
+    if ((newFrame.can_id & Mask) == (Id & Mask)){
       break;
     }
 
@@ -213,4 +213,35 @@ void EQUCAN::clearBuffer(){
 
 EQUCAN::~EQUCAN(){
     // This is never called in an embedded environment
+}
+
+bool EQUCAN::set_socket_filter(
+    const uint16_t can_ids[],
+    const uint16_t can_masks[],
+    uint8_t count
+) {
+  if (can_ids == nullptr || can_masks == nullptr || count > 32) {
+    return false;
+  }
+
+  const byte previousMode = CAN.getMode();
+
+  if (CAN.__setMode(CAN_CONFIGURATION_MODE) != 0) {
+    return false;
+  }
+
+  bool successful = true;
+
+  for (uint8_t i = 0; i < count; ++i) {
+      const uint32_t id = can_ids[i] & 0x7FF;
+      const uint32_t mask = can_masks[i] & 0x7FF;
+
+      if (CAN.init_Filt_Mask(i, 0, id, mask) != 0) {
+          successful = false;
+          break;
+      }
+  }
+
+  CAN.__setMode(previousMode);
+  return successful;
 }

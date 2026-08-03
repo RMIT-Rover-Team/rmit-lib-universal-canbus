@@ -21,4 +21,9 @@ class GenericCan {
         virtual void clearBuffer() = 0;
         virtual bool available() = 0;
         virtual bool availableFrom(uint32_t Id, uint32_t Mask) = 0;
+        virtual bool set_socket_filter(
+            const uint16_t can_ids[],
+            const uint16_t can_masks[],
+            uint8_t count
+        ) = 0;
 };
