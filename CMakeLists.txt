@@ -8,6 +8,7 @@ include(FetchContent)
 find_package(Threads REQUIRED)
 
 add_library(universalcan
+    include/libuniversalcan/CanUtils.h
     src/libuniversalcan/CommandUtils.cpp
     src/libuniversalcan/RoverCanMaster.cpp
     src/libuniversalcan/SocketCanWrapper.cpp

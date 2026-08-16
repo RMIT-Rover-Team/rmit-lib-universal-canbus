@@ -13,6 +13,8 @@ constexpr uint8_t kPayloadLength = 8;
 
 }  // namespace
 
+using namespace CanUtils;
+
 RoverCanSlave::RoverCanSlave(GenericCan* can_bus)
     : can(can_bus) {}
 
@@ -97,35 +99,6 @@ void RoverCanSlave::dispatch(const CANFrame& frame) {
 
         default:
             break;
-    }
-}
-
-uint16_t RoverCanSlave::generate_can_id(
-    uint8_t group_id,
-    uint8_t device_id,
-    uint8_t command_id
-) {
-    return static_cast<uint16_t>(
-        ((group_id & 0x03) << 9) |
-        ((device_id & 0x1F) << 4) |
-        (command_id & 0x0F)
-    );
-}
-
-void RoverCanSlave::parse_can_id(
-    uint16_t can_id,
-    uint8_t* group_id,
-    uint8_t* device_id,
-    uint8_t* command_id
-) {
-    if (group_id != nullptr) {
-        *group_id = (can_id >> 9) & 0x03;
-    }
-    if (device_id != nullptr) {
-        *device_id = (can_id >> 4) & 0x1F;
-    }
-    if (command_id != nullptr) {
-        *command_id = can_id & 0x0F;
     }
 }
 

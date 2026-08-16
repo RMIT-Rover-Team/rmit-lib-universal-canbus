@@ -14,7 +14,6 @@ FetchContent_MakeAvailable(ftxui tomlplusplus)
 
 add_executable(unicanmon
   main.cpp
-  CanTrafficReader.cpp
   ConfigParser.cpp
 )
 

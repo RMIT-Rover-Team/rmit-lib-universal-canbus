@@ -2,6 +2,7 @@
 #include <stdint.h>
 
 #include "CanTypes.h"
+#include "CanUtils.h"
 #include "GenericCan.h"
 
 class RoverCanSlave {
