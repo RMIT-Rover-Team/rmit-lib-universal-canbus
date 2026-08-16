@@ -11,6 +11,7 @@ struct HelpCommand {
 };
 
 struct HelpConfig {
+  std::string group_name;
   std::string device_name;
   std::string version;
   std::vector<HelpCommand> commands;

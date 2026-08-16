@@ -66,7 +66,7 @@ protected:
   /// @param device The device to send the CAN Bus message to
   /// @param command The command to send
   /// @return 
-  canid_t generate_header(uint8_t group, uint8_t device, uint8_t command) {
+  uint32_t generate_header(uint8_t group, uint8_t device, uint8_t command) {
     uint16_t header = 0;
     
     header |= (group & 0x3) << 9;
@@ -76,7 +76,7 @@ protected:
     return header;
   }
 
-  can_frame generate_frame(canid_t id, const char* data) {
+  can_frame generate_frame(uint32_t id, const char* data) {
     struct can_frame frame;
     frame.can_id = id;
     frame.can_dlc = (sizeof(data) > 8) ? 8: sizeof(data);
@@ -89,7 +89,7 @@ protected:
 };
 
 // WrappedCANBus(const char* interfaceName);
-// WrappedCANBus(const char* interfaceName, canid_t can_ids[8], canid_t can_masks[8]);
+// WrappedCANBus(const char* interfaceName, uint32_t can_ids[8], uint32_t can_masks[8]);
 
 // CANFrame readMSG() override;
 // CANFrame readMSGFrom(uint32_t Id, uint32_t Mask) override;
@@ -104,7 +104,7 @@ protected:
 
 // void disableLoopback();
 
-// void set_socket_filter(canid_t can_ids[8], canid_t can_masks[8]);
+// void set_socket_filter(uint32_t can_ids[8], uint32_t can_masks[8]);
 
 // --- Test Cases ---
 TEST_F(SocketCanWrapperTest, WriteMSGOnce) {
@@ -123,7 +123,7 @@ TEST_F(SocketCanWrapperTest, WriteMSGOnce) {
 TEST_F(SocketCanWrapperTest, ReadMSGOnce) {
   const int8_t test_numbers[8] = {1, -2, 3, -4, 5, -6, 7, -8};
   const int group = 2, device = 31, command = 5;
-  const canid_t id = generate_header(group, device, command);
+  const uint32_t id = generate_header(group, device, command);
 
   struct can_frame frame = generate_frame(id, reinterpret_cast<const char*>(test_numbers));
 
@@ -140,7 +140,7 @@ TEST_F(SocketCanWrapperTest, ReadMSGFromOnce) {
   // var initialization
   const int8_t test_numbers[8] = {1, -2, 3, -4, 5, -6, 7, -8};
   const int group = 2, device = 31, command = 5;
-  const canid_t id = generate_header(group, device, command);
+  const uint32_t id = generate_header(group, device, command);
 
   struct can_frame frame = generate_frame(id, reinterpret_cast<const char*>(test_numbers));
   write(test_socket, &frame, sizeof(can_frame));
@@ -154,7 +154,7 @@ TEST_F(SocketCanWrapperTest, ReadMSGFromOnce) {
 TEST_F(SocketCanWrapperTest, ReadMSGFromOnceWithGarbage) {
   const int8_t test_numbers[8] = {1, -2, 3, -4, 5, -6, 7, -8};
   const int group = 2, device = 31, command = 5;
-  const canid_t id = generate_header(group, device, command);
+  const uint32_t id = generate_header(group, device, command);
 
   struct can_frame frame = generate_frame(id, reinterpret_cast<const char*>(test_numbers));
 

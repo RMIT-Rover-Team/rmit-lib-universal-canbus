@@ -4,15 +4,21 @@
 #include <chrono>
 #include <thread>
 #include <iostream>
+#include <vector>
 
 WrappedCANBus::WrappedCANBus(const char* interface_name){
   setup_canbus(interface_name);
 }
 
 
-WrappedCANBus::WrappedCANBus(const char* interface_name, canid_t can_ids[8], canid_t can_masks[8]){
+WrappedCANBus::WrappedCANBus(
+    const char* interface_name,
+    const uint32_t can_ids[],
+    const uint32_t can_masks[],
+    std::size_t count
+) {
   setup_canbus(interface_name);
-  set_socket_filter(can_ids, can_masks);
+  set_socket_filter(can_ids, can_masks, count);
 }
 
 WrappedCANBus::~WrappedCANBus(){
@@ -58,7 +64,7 @@ CANFrame WrappedCANBus::readMSG() {
   return readFromSocket();
 }
 
-int WrappedCANBus::writeMSG(canid_t id, const char* data, uint8_t length) {
+int WrappedCANBus::writeMSG(uint32_t id, const char* data, uint8_t length) {
   struct can_frame local_frame;
   local_frame.can_id = id;
   local_frame.can_dlc = (length > 8) ? 8: length; //We only support 8 byte packets
@@ -71,7 +77,7 @@ int WrappedCANBus::writeMSG(canid_t id, const char* data, uint8_t length) {
   return write(s, &local_frame, sizeof(can_frame)) != sizeof(can_frame);
 }
 
-CANFrame WrappedCANBus::readMSGFrom(canid_t id, uint32_t mask) {
+CANFrame WrappedCANBus::readMSGFrom(uint32_t id, uint32_t mask) {
   for (auto it = user_buffer.begin(); it != user_buffer.end(); ++it) {
     if ((it->can_id & mask) == (id & mask)) {
       CANFrame found_frame = *it;
@@ -219,18 +225,29 @@ void WrappedCANBus::setup_canbus(const char* interface_name) {
 	}
 }
 
-void WrappedCANBus::set_socket_filter(canid_t can_ids[8], canid_t can_masks[8]) {
-  struct can_filter rfilter[8];
-  for (int i=0; i<8; i++) {
-    rfilter[i].can_id   = can_ids[i];
-    rfilter[i].can_mask = can_masks[i];
+bool WrappedCANBus::set_socket_filter(
+    const uint32_t can_ids[],
+    const uint32_t can_masks[],
+    std::size_t count
+) {
+  if (can_ids == nullptr || can_masks == nullptr) {
+    return false;
   }
 
-  // apply filters
-  if (setsockopt(s, SOL_CAN_RAW, CAN_RAW_FILTER, &rfilter, sizeof(rfilter)) < 0) {;
-    perror("Set CAN Filters");
-    throw 3; 
+  std::vector<struct can_filter> filters(count);
+  for (std::size_t i = 0; i < count; ++i) {
+    filters[i].can_id = can_ids[i];
+    filters[i].can_mask = can_masks[i];
   }
+
+  const void* filter_data = filters.empty() ? nullptr : filters.data();
+  const socklen_t filter_size = filters.size() * sizeof(struct can_filter);
+  if (setsockopt(s, SOL_CAN_RAW, CAN_RAW_FILTER, filter_data, filter_size) < 0) {
+    perror("Set CAN Filters");
+    return false;
+  }
+
+  return true;
 }
 
 //debug data dump

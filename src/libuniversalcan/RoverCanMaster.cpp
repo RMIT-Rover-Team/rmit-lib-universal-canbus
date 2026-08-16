@@ -9,14 +9,6 @@
 #include "GenericCan.h"
 #include "CommandUtils.h"
 #include "CanTypes.h"
-#include <iostream>
-#include <utility>
-#include <tuple>
-#include <cstring>
-#include <stdint.h>
-#include <thread>
-#include <mutex>
-#include <condition_variable>
 
 // ping
 // estop
@@ -123,11 +115,28 @@ void RoverCanMaster::tx_data2(uint8_t group, uint8_t device, uint8_t data[8]) {
   can.writeMSG(canbus_header, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 }
 
+std::vector<CANFrame> RoverCanMaster::frame_history() const {
+  std::lock_guard<std::mutex> lock(frame_history_mtx_);
+  return {frame_history_.begin(), frame_history_.end()};
+}
+
 void RoverCanMaster::listen_thread() {
   std::cout << "Listen thread started!" << std::endl;
   while (listening) {
     if (can.available()){
       CANFrame message = can.readMSG();
+
+      {
+        std::lock_guard<std::mutex> lock(frame_history_mtx_);
+        frame_history_.push_back(message);
+
+        if (frame_history_.size() > 1000) {
+          frame_history_.pop_front();
+        }
+        if (on_frame_received) {
+          on_frame_received();
+        }
+      }
       int group_id  = (message.can_id &
                         HeaderMask::GROUP_MASK) >>
                         HeaderLayout::DEVICE_ID_SIZE + HeaderLayout::CMD_ID_SIZE;
@@ -200,10 +209,10 @@ void RoverCanMaster::start_listen_thread() {
 }
 
 void RoverCanMaster::stop_listen_thread() {
-    if (listening) {
-        listening = false;
-        if (listen_worker.joinable()) {
-            listen_worker.join();
-        }
+  if (listening) {
+    listening = false;
+    if (listen_worker.joinable()) {
+      listen_worker.join();
     }
+  }
 }

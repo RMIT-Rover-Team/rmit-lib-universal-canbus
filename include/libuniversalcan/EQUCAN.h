@@ -34,9 +34,9 @@ class EQUCAN: public GenericCan {
         bool availableFrom(uint32_t Id, uint32_t Mask) override;
 
         bool set_socket_filter(
-            const uint16_t can_ids[],
-            const uint16_t can_masks[],
-            uint8_t count
+            const uint32_t can_ids[],
+            const uint32_t can_masks[],
+            std::size_t count
         ) override;
 
         ~EQUCAN();

@@ -1,4 +1,4 @@
-#include "config_parser.h"
+#include "ConfigParser.h"
 
 #include <stdexcept>
 #include <string_view>

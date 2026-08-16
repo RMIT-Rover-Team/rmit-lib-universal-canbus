@@ -14,8 +14,10 @@ public:
   MOCK_METHOD(bool, available, (), (override));
   MOCK_METHOD(CANFrame, readMSG, (), (override));
   MOCK_METHOD(bool, availableFrom, (uint32_t Id, uint32_t Mask), (override));
-  MOCK_METHOD(CANFrame, readMSGFrom, (canid_t id, uint32_t mask), (override));
-  MOCK_METHOD(void, set_socket_filter, (canid_t* can_ids, canid_t* can_masks), (override));
+  MOCK_METHOD(CANFrame, readMSGFrom, (uint32_t id, uint32_t mask), (override));
+  MOCK_METHOD(bool, set_socket_filter,
+              (const uint32_t* can_ids, const uint32_t* can_masks, std::size_t count),
+              (override));
 };
 
 // 2. Test Fixture for common setup
@@ -173,14 +175,14 @@ TEST_F(RoverCanMasterTest, TxDataSendsCorrectPayloadData)
 
 TEST_F(RoverCanMasterTest, ConfigureSocketHardwareFiltersAndRead)
 {
-  canid_t expected_ids[8] = {0};
-  canid_t expected_masks[8] = {0};
+  uint32_t expected_ids[8] = {0};
+  uint32_t expected_masks[8] = {0};
   expected_ids[0]   = CommandID::BRINT8;
   expected_masks[0] = HeaderMask::CMD_MASK;
 
-  EXPECT_CALL(mock_can, set_socket_filter(_, _))
+  EXPECT_CALL(mock_can, set_socket_filter(_, _, 8))
     .Times(1);
-  mock_can.set_socket_filter(expected_ids, expected_masks);
+  mock_can.set_socket_filter(expected_ids, expected_masks, 8);
 
   CANFrame broadcast_msg;
   broadcast_msg.can_id = (2 << 9) | (2 << 4) | CommandID::BRINT8;

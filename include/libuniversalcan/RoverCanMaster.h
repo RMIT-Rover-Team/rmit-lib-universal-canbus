@@ -8,6 +8,11 @@
 #include <stdint.h>
 #include <thread>
 #include <atomic>
+#include <deque>
+#include <mutex>
+#include <vector>
+#include <condition_variable>
+#include <functional>
 
 namespace HeaderLayout
 {
@@ -52,10 +57,14 @@ public:
   
   void start_listen_thread();
   void stop_listen_thread();
+  std::vector<CANFrame> frame_history() const;
+  std::function<void()> on_frame_received;
 private:
   GenericCan &can;
   std::atomic<bool> listening{false};
   std::thread listen_worker;
+  std::deque<CANFrame> frame_history_;
+  mutable std::mutex frame_history_mtx_;
 
   /// @brief Generates a CAN Bus header.
   /// @param group The group ID of the device

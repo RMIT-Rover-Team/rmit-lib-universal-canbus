@@ -19,7 +19,6 @@
 
 #define CAN_REQUEST CAN_RTR_FLAG
 
-typedef struct kcan_frame CANFrame;
 
 class WrappedCANBus: public GenericCan {
     private:
@@ -33,7 +32,12 @@ class WrappedCANBus: public GenericCan {
         CANFrame readFromSocket();
     public:
         WrappedCANBus(const char* interface_name);
-        WrappedCANBus(const char* interface_name, canid_t can_ids[8], canid_t can_masks[8]);
+        WrappedCANBus(
+            const char* interface_name,
+            const uint32_t can_ids[],
+            const uint32_t can_masks[],
+            std::size_t count
+        );
         void setup_canbus(const char* interface_name);
         
         CANFrame readMSG() override;
@@ -49,7 +53,11 @@ class WrappedCANBus: public GenericCan {
 
         void disableLoopback();
         
-        virtual void set_socket_filter(canid_t can_ids[8], canid_t can_masks[8]);
+        bool set_socket_filter(
+            const uint32_t can_ids[],
+            const uint32_t can_masks[],
+            std::size_t count
+        ) override;
 
         ~WrappedCANBus();
 };

@@ -216,9 +216,9 @@ EQUCAN::~EQUCAN(){
 }
 
 bool EQUCAN::set_socket_filter(
-    const uint16_t can_ids[],
-    const uint16_t can_masks[],
-    uint8_t count
+    const uint32_t can_ids[],
+    const uint32_t can_masks[],
+    std::size_t count
 ) {
   if (can_ids == nullptr || can_masks == nullptr || count > 32) {
     return false;
@@ -232,11 +232,13 @@ bool EQUCAN::set_socket_filter(
 
   bool successful = true;
 
-  for (uint8_t i = 0; i < count; ++i) {
-      const uint32_t id = can_ids[i] & 0x7FF;
-      const uint32_t mask = can_masks[i] & 0x7FF;
+  for (std::size_t i = 0; i < count; ++i) {
+      if (can_ids[i] > 0x7FF || can_masks[i] > 0x7FF) {
+          successful = false;
+          break;
+      }
 
-      if (CAN.init_Filt_Mask(i, 0, id, mask) != 0) {
+      if (CAN.init_Filt_Mask(i, 0, can_ids[i], can_masks[i]) != 0) {
           successful = false;
           break;
       }
