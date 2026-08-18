@@ -8,6 +8,7 @@
 struct HelpCommand {
   std::string invocation;
   std::string name;
+  std::string aliases;
   std::string description;
 };
 

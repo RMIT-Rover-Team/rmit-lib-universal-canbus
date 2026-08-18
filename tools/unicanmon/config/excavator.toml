@@ -14,11 +14,13 @@ description = "Emergency stop all actuators on the board"
 [[commands]]
 name = "move-boom"
 command = "txint16 2 0 <speed>"
+aliases = "boom <speed>"
 description = "Move the boom actuator"
 
 [[commands]]
 name = "move-bucket"
 command = "txint16 2 1 <speed>"
+aliases = "bucket <speed>"
 description = "Move the bucket actuator"
 
 [[aliases]]

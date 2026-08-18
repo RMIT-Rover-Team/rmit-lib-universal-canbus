@@ -7,7 +7,7 @@
 #include "toml++/toml.hpp"
 
 template<typename T>
-std::string required_param(
+T required_param(
   const toml::table& table,
   std::string_view field,
   const std::filesystem::path& path
@@ -52,7 +52,8 @@ HelpConfig load_help_config(const std::filesystem::path& path) {
     help_config.commands.push_back({
       std::move(invocation),
       required_param<std::string>(*command, "name", path),
-      required_param<std::string>(*command, "description", path),
+      (*command)["aliases"].value_or(std::string{}),
+      required_param<std::string>(*command, "description", path)
     });
   }
 
@@ -98,8 +99,12 @@ void append_help(
   output_lines.push_back(help.device_name + " commands:");
   for (const auto& command : help.commands) {
     output_lines.push_back(
-      "  " + command.invocation + "  " + command.name + " - " + command.description
+      command.name + " - " + command.description
     );
+    output_lines.push_back("    " + command.invocation);
+    if (!command.aliases.empty()) {
+      output_lines.push_back("    " + command.aliases);
+    }
   }
   output_lines.push_back("General commands:");
   output_lines.push_back("  h  help - Print all commands");

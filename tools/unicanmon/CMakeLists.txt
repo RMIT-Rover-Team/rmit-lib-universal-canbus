@@ -16,7 +16,8 @@ add_executable(unicanmon
   main.cpp
   ConfigParser.cpp
   AliasHandler.cpp
-
+  Input.cpp
+  Output.cpp
 )
 
 target_compile_features(unicanmon PRIVATE cxx_std_17)
