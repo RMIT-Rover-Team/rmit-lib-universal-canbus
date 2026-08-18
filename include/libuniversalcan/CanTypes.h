@@ -1,3 +1,5 @@
+#pragma once
+
 typedef enum {
   ARM_END_EFFECTOR,
   SCIENCE,

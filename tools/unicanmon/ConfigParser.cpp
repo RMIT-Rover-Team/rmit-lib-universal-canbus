@@ -6,15 +6,16 @@
 
 #include "toml++/toml.hpp"
 
-std::string required_string(
+template<typename T>
+std::string required_param(
   const toml::table& table,
   std::string_view field,
   const std::filesystem::path& path
 ) {
-  const auto value = table[field].value<std::string>();
+  const auto value = table[field].value<T>();
   if (!value) {
     throw std::runtime_error(
-      path.string() + ": field '" + std::string(field) + "' must be a string"
+      path.string() + ": field '" + std::string(field) + "' must be correct type" 
     );
   }
   return *value;
@@ -27,9 +28,9 @@ HelpConfig load_help_config(const std::filesystem::path& path) {
     throw std::runtime_error(path.string() + ": missing [[commands]] entries");
   }
 
-  HelpConfig help;
-  help.device_name = config["name"].value_or(path.stem().string());
-  help.version = config["version"].value_or(path.stem().string());
+  HelpConfig help_config;
+  help_config.device_name = config["name"].value_or(path.stem().string());
+  help_config.version = config["version"].value_or(path.stem().string());
 
   for (const auto& node : *command_tables) {
     const toml::table* command = node.as_table();
@@ -48,14 +49,46 @@ HelpConfig load_help_config(const std::filesystem::path& path) {
       );
     }
 
-    help.commands.push_back({
+    help_config.commands.push_back({
       std::move(invocation),
-      required_string(*command, "name", path),
-      required_string(*command, "description", path),
+      required_param<std::string>(*command, "name", path),
+      required_param<std::string>(*command, "description", path),
     });
   }
 
-  return help;
+  return help_config;
+}
+
+AliasConfig load_alias_config(const std::filesystem::path& path) {
+  const toml::table config = toml::parse_file(path.string());
+  const toml::array* alias_tables = config["aliases"].as_array();
+  if (!alias_tables) {
+    throw std::runtime_error(path.string() + ": missing [[aliases]] entries");
+  }
+  AliasConfig alias_config;
+
+  for (const auto& node : *alias_tables) {
+    const toml::table* alias = node.as_table();
+    if (!alias) {
+      throw std::runtime_error(path.string() + " aliases must be TOML tables");
+    }
+
+    std::string invocation;
+    if (const auto value = (*alias)["command"].value<std::string>()) {
+      invocation = *value;
+    } else {
+      throw std::runtime_error(
+        path.string() + ": each command needs 'alias'"
+      );
+    }
+
+    alias_config.aliases.push_back({
+      std::move(invocation),
+      required_param<std::string>(*alias, "expands_to", path),
+    });
+  }
+  
+  return alias_config;
 }
 
 void append_help(

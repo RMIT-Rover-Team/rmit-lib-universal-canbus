@@ -20,3 +20,11 @@ description = "Move the boom actuator"
 name = "move-bucket"
 command = "txint16 2 1 <speed>"
 description = "Move the bucket actuator"
+
+[[aliases]]
+command = "boom"
+expands_to = "txint16 2 0"
+
+[[aliases]]
+command = "bucket"
+expands_to = "txint16 2 1"
