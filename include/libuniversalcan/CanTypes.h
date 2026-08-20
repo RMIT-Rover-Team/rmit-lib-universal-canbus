@@ -1,29 +1,29 @@
 #pragma once
 
 typedef enum {
-  ARM_END_EFFECTOR,
-  SCIENCE,
-  EXCAVATOR,
-  GIMBAL,
+  ArmEndEffector,
+  Science,
+  Excavator,
+  Gimbal,
   PDB,
-} Payload;
+} PayloadID;
 
 typedef enum {
-  ONBOARD = 0x0,
-  PAYLOAD = 0x2,
+  Onboard = 0x0,
+  Payload = 0x2,
 } GroupID;
 
 typedef enum {
-  PING    = 0x0,
-  ESTOP   = 0x1,
-  TXINT8  = 0x2,
-  TXINT16 = 0x3,
-  TXFLOAT = 0x4,
-  TXDATA  = 0x5,
-  TXDATA2 = 0x6, 
-  BRINT8  = 0xA,
-  BRINT16 = 0xB,
-  BRFLOAT = 0xC,
-  BRDATA  = 0xD,
-  BRDATA2 = 0XE,
+  Ping    = 0x0,
+  EStop   = 0x1,
+  TxInt8  = 0x2,
+  TxInt16 = 0x3,
+  TxFloat = 0x4,
+  TxData  = 0x5,
+  TxData2 = 0x6, 
+  BrInt8  = 0xA,
+  BrInt16 = 0xB,
+  BrFloat = 0xC,
+  BrData  = 0xD,
+  BrData2 = 0XE,
 } CommandID;

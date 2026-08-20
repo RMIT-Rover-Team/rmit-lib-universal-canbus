@@ -7,16 +7,22 @@
 
 #include "RoverCanMaster.h"
 #include "ConfigParser.h"
-#include "AliasHandler.h"
 
 namespace unicanmon::input {
 
+/// @brief Dispatches input from TUI to be handled case by case
+/// @param app
+/// @param master
+/// @param command
+/// @param help
+/// @param alias_config
+/// @param output_lines
 void dispatch(
   ftxui::App& app,
   RoverCanMaster& master,
   const std::string& command,
   const HelpConfig& help,
-  const AliasHandler& alias_handler,
+  const AliasConfig& alias_config,
   std::vector<std::string>& output_lines
 );
 

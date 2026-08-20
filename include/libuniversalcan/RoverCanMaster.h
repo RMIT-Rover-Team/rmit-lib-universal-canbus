@@ -14,21 +14,6 @@
 #include <condition_variable>
 #include <functional>
 
-namespace HeaderLayout
-{
-  constexpr int GROUP_ID_SIZE = 2;
-  constexpr int DEVICE_ID_SIZE = 5;
-  constexpr int CMD_ID_SIZE = 4;
-}
-
-namespace HeaderMask
-{
-  constexpr int GROUP_MASK = 0b11000000000;
-  constexpr int DEVICE_MASK = 0b00111110000;
-  constexpr int CMD_MASK = 0b00000001111;
-  constexpr int CMD_BR_MASK = 0b00000001000;
-}
-
 class RoverCanMaster
 {
 public:

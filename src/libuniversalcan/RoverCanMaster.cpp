@@ -9,6 +9,7 @@
 #include "GenericCan.h"
 #include "CommandUtils.h"
 #include "CanTypes.h"
+#include "CanProtocol.h"
 #include "CanUtils.h"
 
 // ping
@@ -29,7 +30,7 @@ void RoverCanMaster::ping(uint8_t group, uint8_t device) {
   Command myCommand;
 
   // WRITE MSG
-  uint16_t canbus_header = generate_can_id(group, device, CommandID::PING);
+  uint16_t canbus_header = generate_can_id(group, device, CommandID::Ping);
   can.writeMSG(canbus_header, 0, 0);
 }
 
@@ -38,7 +39,7 @@ void RoverCanMaster::estop(uint8_t group, uint8_t device) {
   Command myCommand;
 
   // WRITE MSG
-  uint16_t canbus_header = generate_can_id(group, device, CommandID::ESTOP);
+  uint16_t canbus_header = generate_can_id(group, device, CommandID::EStop);
   can.writeMSG(canbus_header, 0, 0);
 }   
 
@@ -46,7 +47,7 @@ void RoverCanMaster::tx_int8(uint8_t group, uint8_t device, int8_t numbers[8]) {
   printf("Tx_int8");
   Command myCommand;
 
-  uint16_t canbus_header = generate_can_id(group, device, CommandID::TXINT8);
+  uint16_t canbus_header = generate_can_id(group, device, CommandID::TxInt8);
 
   for (int i = 0; i < 8; i++) {
     myCommand.addInt8(numbers[i]);
@@ -59,7 +60,7 @@ void RoverCanMaster::tx_int16(uint8_t group, uint8_t device, int16_t numbers[4])
   printf("Tx_int16");
   Command myCommand;
 
-  uint16_t canbus_header = generate_can_id(group, device, CommandID::TXINT16);
+  uint16_t canbus_header = generate_can_id(group, device, CommandID::TxInt16);
 
   for (int i = 0; i < 4; i++) {
     myCommand.addInt16(numbers[i]);
@@ -72,7 +73,7 @@ void RoverCanMaster::tx_float(uint8_t group, uint8_t device, float numbers[2]) {
   printf("Tx_float");
   Command myCommand;
 
-  uint16_t canbus_header = generate_can_id(group, device, CommandID::TXFLOAT);
+  uint16_t canbus_header = generate_can_id(group, device, CommandID::TxFloat);
 
   for (int i = 0; i < 2; i++) {
     myCommand.addFloat(numbers[i]);
@@ -85,7 +86,7 @@ void RoverCanMaster::tx_data(uint8_t group, uint8_t device, uint8_t data[8]) {
   printf("Tx_data");
   Command myCommand;
   
-  uint16_t canbus_header = generate_can_id(group, device, CommandID::TXDATA);
+  uint16_t canbus_header = generate_can_id(group, device, CommandID::TxData);
 
   for (int i = 0; i < 8; i++) {
     myCommand.addUInt8(data[i]);
@@ -98,7 +99,7 @@ void RoverCanMaster::tx_data2(uint8_t group, uint8_t device, uint8_t data[8]) {
   printf("Tx_data");
   Command myCommand;
   
-  uint16_t canbus_header = generate_can_id(group, device, CommandID::TXDATA);
+  uint16_t canbus_header = generate_can_id(group, device, CommandID::TxData2);
 
   for (int i = 0; i < 8; i++) {
     myCommand.addUInt8(data[i]);
@@ -130,63 +131,49 @@ void RoverCanMaster::listen_thread() {
         }
       }
       int group_id  = (message.can_id &
-                        HeaderMask::GROUP_MASK) >>
-                        HeaderLayout::DEVICE_ID_SIZE + HeaderLayout::CMD_ID_SIZE;
+                        HeaderMask::GroupMask) >>
+                        HeaderLayout::DeviceIdSize + HeaderLayout::CmdIdSize;
       int device_id = (message.can_id &
-                        HeaderMask::DEVICE_MASK) >>
-                        HeaderLayout::CMD_ID_SIZE;
+                        HeaderMask::DeviceMask) >>
+                        HeaderLayout::CmdIdSize;
       int cmd_id    = (message.can_id & 
-                        HeaderMask::CMD_MASK);
+                        HeaderMask::CmdMask);
     
       switch(cmd_id) {
-        case CommandID::PING: {
+        case CommandID::Ping: {
           (*handle_ping)(group_id, device_id);
+          std::cout << "Implement later" << std::endl;
           break;
         }
-        case CommandID::BRINT8: {
-          int8_t data[8];
-          for (int i = 0; i < 8; i++) {
-            data[i] = message.data[i];
-          }
+        case CommandID::BrInt8: {
+          if (message.can_dlc < sizeof(int8_t) * 8) break;
+
+          int8_t data[8] = {};
+          std::memcpy(data, message.data, sizeof(data));
           (*handle_br_int8)(group_id, device_id, data);
           break;
         }
-        case CommandID::BRINT16: {
-          int16_t data[4];
-          for (int i = 0; i < 4; i++) {
-            uint32_t byte_1 = static_cast<uint8_t>(message.data[i * 2]);
-            uint32_t byte_0 = static_cast<uint8_t>(message.data[i * 2 + 1]);
+        case CommandID::BrInt16: {
+          if (message.can_dlc < sizeof(int16_t) * 4) break;
 
-            uint32_t raw_bytes =  (byte_1) << 8 |
-                                  byte_0;
-            
-            std::memcpy(&data[i], &raw_bytes, sizeof(int16_t));
-          }
+          int16_t data[4] = {};
+          std::memcpy(data, message.data, sizeof(data));
           (*handle_br_int16)(group_id, device_id, data);
           break;
         }
-        case CommandID::BRFLOAT: {
-          float data[2];
-          for (int i = 0; i < 2; i++) {
-            uint32_t byte_3 = static_cast<uint8_t>(message.data[i * 4]);
-            uint32_t byte_2 = static_cast<uint8_t>(message.data[i * 4 + 1]);
-            uint32_t byte_1 = static_cast<uint8_t>(message.data[i * 4 + 2]);
-            uint32_t byte_0 = static_cast<uint8_t>(message.data[i * 4 + 3]);
+        case CommandID::BrFloat: {
+          static_assert(sizeof(float) == 4, "CAN protocol requires 32-bit floats");
+          if (message.can_dlc < sizeof(float) * 2) break;
 
-            uint32_t raw_bytes =  (byte_3 << 24)  | 
-                                  (byte_2 << 16)  |
-                                  (byte_1 << 8)   | 
-                                  byte_0;
-
-            std::memcpy(&data[i], &raw_bytes, sizeof(float));
-          }
+          float data[2] = {};
+          std::memcpy(data, message.data, sizeof(data));
           (*handle_br_float)(group_id, device_id, data);
           break;
         }
-        case CommandID::BRDATA: {
+        case CommandID::BrData: {
           break;
         }
-        case CommandID::BRDATA2: {
+        case CommandID::BrData2: {
           break;
         }
       }

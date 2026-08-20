@@ -21,7 +21,6 @@
 #include "ConfigParser.h"
 #include "CanTypes.h"
 #include "CanUtils.h"
-#include "AliasHandler.h"
 #include "Input.h"
 #include "Output.h"
 #include "AppState.h"
@@ -35,10 +34,10 @@ int main(int argc, char** argv) {
   }
 
   AppState state;
-  HelpConfig help;
-  AliasHandler alias_handler;
+  HelpConfig help_config;
+  AliasConfig alias_config;
   try {
-    help = load_help_config(
+    help_config = load_help_config(
       std::filesystem::path(UNICANMON_CONFIG_DIR) / "excavator.toml"
     );
   } catch (const std::exception& exception) {
@@ -46,11 +45,21 @@ int main(int argc, char** argv) {
     return 1;
   }
 
+  try {
+    alias_config = load_alias_config(
+      std::filesystem::path(UNICANMON_CONFIG_DIR) / "excavator.toml"
+    );
+  } catch (const std::exception& exception) {
+    std::cerr << "Failed to load alias config: " << exception.what() << '\n';
+  }
+
+
+
   WrappedCANBus can(argv[1]);
   RoverCanMaster master(can);
 
 
-  append_help(help, state.output_lines);
+  append_help(help_config, state.output_lines);
   auto app = App::Fullscreen();
   auto command_input = Input(&state.command, "Type a command and press Enter");
   auto interactive_input = CatchEvent(command_input, [&](Event event) {
@@ -91,7 +100,7 @@ int main(int argc, char** argv) {
     }
 
     state.output_lines.push_back("> " + state.command);
-    unicanmon::input::dispatch(app, master, state.command, help, alias_handler, state.output_lines);
+    unicanmon::input::dispatch(app, master, state.command, help_config, alias_config, state.output_lines);
     state.output_scroll = 1.0F;
 
     state.command.clear();
@@ -101,7 +110,8 @@ int main(int argc, char** argv) {
   auto renderer = Renderer(interactive_input, [&] {
     Elements output_elements = {
       hbox({
-        text(help.device_name + " " + help.version) | color(Color::BlueLight),
+        text(help_config.device_name + " " + help_config.version) |
+          color(Color::BlueLight),
       }),
       hbox({
         text("SocketCAN initialized on "),
@@ -110,7 +120,7 @@ int main(int argc, char** argv) {
     };
     output_elements.reserve(state.output_lines.size() + 1);
     for (const auto& line : state.output_lines) {
-      if (line == help.device_name + " commands:") {
+      if (line == help_config.device_name + " commands:") {
         output_elements.push_back(text(line) | bold | color(Color::LightCoral));
       } else if (line == "General commands:") {
         output_elements.push_back(text(line) | bold | color(Color::LightCoral));

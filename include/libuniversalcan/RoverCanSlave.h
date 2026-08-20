@@ -3,6 +3,7 @@
 
 #include "CanTypes.h"
 #include "CanUtils.h"
+#include "CanProtocol.h"
 #include "GenericCan.h"
 
 class RoverCanSlave {
@@ -13,15 +14,6 @@ public:
   void noBlockListenTick();
 
   // Function pointers for command handlers   
-  // void (*handleEStop)() = &RoverCanSlave::handleSimpleCall;
-  // void (*handleCalibrate)(int motor_id) = &RoverCanSlave::handleDirectCall;
-  // void (*handleSetMotorPosition)(int motor_id, double position) = &RoverCanSlave::handleSetFloatType;
-  // void (*handleSetMotorSpeed)(int motor_id, double speed) = &RoverCanSlave::handleSetFloatType;
-  // double (*handleGetMotorPosition)(int motor_id) = &RoverCanSlave::handleGetFloatType;
-  // double (*handleGetMotorSpeed)(int motor_id) = &RoverCanSlave::handleGetFloatType;
-  // void (*handleToggleState)(int motor_id, uint8_t state) = &RoverCanSlave::handleSetter;
-  // double (*handleRequestDataPoint)(int streamID, int channelID) = &RoverCanSlave::handleRequest;
-
   void (*handle_ping)() = &RoverCanSlave::handle_simple_call;
   void (*handle_estop)() = &RoverCanSlave::handle_simple_call;
   void (*handle_tx_int8)(uint8_t device_id, int8_t nums[8]) = &RoverCanSlave::handle_tx_int8_call;
@@ -30,6 +22,9 @@ public:
   void (*handle_tx_data)(uint8_t device_id, uint8_t nums[8]) = &RoverCanSlave::handle_tx_data_call;
   void (*handle_tx_data2)(uint8_t device_id, uint8_t nums[8]) = &RoverCanSlave::handle_tx_data_call;
 
+  int br_int8(uint8_t group, uint8_t device, const int8_t values[8]);
+  int br_int16(uint8_t group, uint8_t device, const int16_t values[4]);
+  int br_float(uint8_t group, uint8_t device, const float values[2]);
   int br_data(uint8_t group_id, uint8_t device_id, const uint8_t data[8]);
   int br_data2(uint8_t group_id, uint8_t device_id, const uint8_t data[8]);
 
@@ -39,7 +34,6 @@ private:
   void dispatch(const CANFrame& frame);
 
   static uint16_t generate_can_id(uint8_t group_id, uint8_t device_id, uint8_t command_id);
-  static void parse_can_id(uint16_t can_id, uint8_t* group_id, uint8_t* device_id, uint8_t* command_id);
 
   //Dummy handlers for uninitialised commands
   static void handle_simple_call();

@@ -67,43 +67,43 @@ std::optional<std::string> parse_br_output(const CANFrame& frame) {
   std::optional<std::string> parsed_data;
 
   switch (static_cast<CommandID>(command_id)) {
-    case CommandID::TXINT8:
+    case CommandID::TxInt8:
       command_name = "TXINT8";
       parsed_data = parse_can_data<int8_t>(frame.data, frame.can_dlc);
       break;
-    case CommandID::TXINT16:
+    case CommandID::TxInt16:
       command_name = "TXINT16";
       parsed_data = parse_can_data<int16_t>(frame.data, frame.can_dlc);
       break;
-    case CommandID::TXFLOAT:
+    case CommandID::TxFloat:
       command_name = "TXFLOAT";
       parsed_data = parse_can_data<float>(frame.data, frame.can_dlc);
       break;
-    case CommandID::TXDATA:
+    case CommandID::TxData:
       command_name = "TXDATA";
       parsed_data = parse_can_data<uint8_t>(frame.data, frame.can_dlc);
       break;
-    case CommandID::TXDATA2:
+    case CommandID::TxData2:
       command_name = "TXDATA2";
       parsed_data = parse_can_data<uint8_t>(frame.data, frame.can_dlc);
       break;
-    case CommandID::BRINT8:
+    case CommandID::BrInt8:
       command_name = "BRINT8";
       parsed_data = parse_can_data<int8_t>(frame.data, frame.can_dlc);
       break;
-    case CommandID::BRINT16:
+    case CommandID::BrInt16:
       command_name = "BRINT16";
       parsed_data = parse_can_data<int16_t>(frame.data, frame.can_dlc);
       break;
-    case CommandID::BRFLOAT:
+    case CommandID::BrFloat:
       command_name = "BRFLOAT";
       parsed_data = parse_can_data<float>(frame.data, frame.can_dlc);
       break;
-    case CommandID::BRDATA:
+    case CommandID::BrData:
       command_name = "BRDATA";
       parsed_data = parse_can_data<uint8_t>(frame.data, frame.can_dlc);
       break;
-    case CommandID::BRDATA2:
+    case CommandID::BrData2:
       command_name = "BRDATA2";
       parsed_data = parse_can_data<uint8_t>(frame.data, frame.can_dlc);
       break;

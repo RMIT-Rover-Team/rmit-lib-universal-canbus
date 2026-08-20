@@ -8,12 +8,10 @@
 
 namespace {
 
-constexpr uint16_t kStandardCanIdMask = 0x7FF;
 constexpr uint8_t kPayloadLength = 8;
+static_assert(sizeof(float) == 4, "CAN protocol requires 32-bit floats");
 
 }  // namespace
-
-using namespace CanUtils;
 
 RoverCanSlave::RoverCanSlave(GenericCan* can_bus)
     : can(can_bus) {}
@@ -38,8 +36,8 @@ void RoverCanSlave::dispatch(const CANFrame& frame) {
     uint8_t group_id = 0;
     uint8_t device_id = 0;
     uint8_t command_id = 0;
-    parse_can_id(
-        static_cast<uint16_t>(frame.can_id & kStandardCanIdMask),
+    CanUtils::parse_can_id(
+        static_cast<uint16_t>(frame.can_id & HeaderMask::NoMask),
         &group_id,
         &device_id,
         &command_id
@@ -47,12 +45,12 @@ void RoverCanSlave::dispatch(const CANFrame& frame) {
 
     const CommandID command = static_cast<CommandID>(command_id);
 
-    if (command == PING) {
+    if (command == CommandID::Ping) {
         (*handle_ping)();
         return;
     }
 
-    if (command == ESTOP) {
+    if (command == CommandID::EStop) {
         (*handle_estop)();
         return;
     }
@@ -64,42 +62,87 @@ void RoverCanSlave::dispatch(const CANFrame& frame) {
     }
 
     switch (command) {
-        case TXINT8: {
+        case CommandID::TxInt8: {
             int8_t values[8] = {};
             memcpy(values, frame.data, sizeof(values));
             (*handle_tx_int8)(device_id, values);
             break;
         }
 
-        case TXINT16: {
+        case CommandID::TxInt16: {
             int16_t values[4] = {};
             memcpy(values, frame.data, sizeof(values));
             (*handle_tx_int16)(device_id, values);
             break;
         }
 
-        case TXFLOAT: {
+        case CommandID::TxFloat: {
             float values[2] = {};
             memcpy(values, frame.data, sizeof(values));
             (*handle_tx_float)(device_id, values);
             break;
         }
 
-        case TXDATA:
-        case TXDATA2: {
+        case CommandID::TxData:
+        case CommandID::TxData2: {
             uint8_t values[8] = {};
             memcpy(values, frame.data, sizeof(values));
-            if (command == TXDATA) {
-                (*handle_tx_data)(device_id, values);
-            } else {
-                (*handle_tx_data2)(device_id, values);
-            }
+            if (command == CommandID::TxData) (*handle_tx_data)(device_id, values);
+            else if (command == CommandID::TxData2) (*handle_tx_data2)(device_id, values);
             break;
         }
 
         default:
             break;
     }
+}
+
+int RoverCanSlave::br_int8(
+    uint8_t group_id,
+    uint8_t device_id,
+    const int8_t data[8]
+) {
+    if (can == nullptr || data == nullptr) {
+        return 0;
+    }
+
+    return can->writeMSG(
+        generate_can_id(group_id, device_id, CommandID::BrInt8),
+        reinterpret_cast<const char*>(data),
+        kPayloadLength
+    );
+}
+
+int RoverCanSlave::br_int16(
+uint8_t group_id,
+    uint8_t device_id,
+    const int16_t data[4]
+) {
+    if (can == nullptr || data == nullptr) {
+        return 0;
+    }
+
+    return can->writeMSG(
+        generate_can_id(group_id, device_id, CommandID::BrInt16),
+        reinterpret_cast<const char*>(data),
+        kPayloadLength
+    );
+}
+
+int RoverCanSlave::br_float(
+    uint8_t group_id,
+    uint8_t device_id,
+    const float data[2]
+) {
+    if (can == nullptr || data == nullptr) {
+        return 0;
+    }
+
+    return can->writeMSG(
+        generate_can_id(group_id, device_id, CommandID::BrFloat),
+        reinterpret_cast<const char*>(data),
+        kPayloadLength
+    );
 }
 
 int RoverCanSlave::br_data(
@@ -112,7 +155,7 @@ int RoverCanSlave::br_data(
     }
 
     return can->writeMSG(
-        generate_can_id(group_id, device_id, BRDATA),
+        generate_can_id(group_id, device_id, CommandID::BrData),
         reinterpret_cast<const char*>(data),
         kPayloadLength
     );
@@ -128,7 +171,7 @@ int RoverCanSlave::br_data2(
     }
 
     return can->writeMSG(
-        generate_can_id(group_id, device_id, BRDATA2),
+        generate_can_id(group_id, device_id, CommandID::BrData2),
         reinterpret_cast<const char*>(data),
         kPayloadLength
     );

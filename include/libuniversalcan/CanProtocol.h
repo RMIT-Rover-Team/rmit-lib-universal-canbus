@@ -2,12 +2,18 @@
 
 #include <stdint.h>
 
-namespace CanProtocol {
+namespace HeaderLayout
+{
+  constexpr int GroupIdSize = 2;
+  constexpr int DeviceIdSize = 5;
+  constexpr int CmdIdSize = 4;
+}
 
-constexpr uint16_t DEVICE_MASK  = 0x7F0;
-constexpr uint16_t COMMAND_MASK = 0x00F;
-
-constexpr uint16_t MOTOR_COMMAND_ID = 0x120;
-constexpr uint16_t ESTOP_ID         = 0x001;
-
+namespace HeaderMask
+{
+  constexpr int NoMask = 0x7FF;
+  constexpr int GroupMask = 0b11000000000;
+  constexpr int DeviceMask = 0b00111110000;
+  constexpr int CmdMask = 0b00000001111;
+  constexpr int CmdBrMask = 0b00000001000;
 }

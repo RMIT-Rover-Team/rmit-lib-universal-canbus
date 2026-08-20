@@ -3,6 +3,7 @@
 #include "RoverCanMaster.h"
 #include "SocketCanWrapper.h"
 #include "CanTypes.h"
+#include "CanProtocol.h"
 
 using ::testing::_;
 using ::testing::ElementsAre;
@@ -57,7 +58,7 @@ TEST_F(RoverCanMasterTest, PingSendsCorrectHeaderAndEmptyPayload) {
   uint8_t device = 2;
   uint16_t expected_header = ((group & 0b11) << 9) |
                              ((device & 0b11111) << 4) |
-                             (CommandID::PING & 0b1111);
+                             (CommandID::Ping & 0b1111);
 
   // Expect writeMSG to be called with the right header, no data, and length 0
   EXPECT_CALL(mock_can, writeMSG(expected_header, 0, 0))
@@ -72,7 +73,7 @@ TEST_F(RoverCanMasterTest, EstopSendsCorrectHeaderAndEmptyPayload) {
   uint8_t device = 10;
   uint16_t expected_header = ((group & 0b11) << 9) |
                              ((device & 0b11111) << 4) |
-                             (CommandID::ESTOP & 0b1111);
+                             (CommandID::EStop & 0b1111);
 
   EXPECT_CALL(mock_can, writeMSG(expected_header, nullptr, 0))
       .Times(1);
@@ -86,7 +87,7 @@ TEST_F(RoverCanMasterTest, TxInt8SendsCorrectPayloadData) {
   uint8_t device = 4;
   uint16_t expected_header = ((group & 0b11) << 9) |
                              ((device & 0b11111) << 4) |
-                             (CommandID::TXINT8 & 0b1111);
+                             (CommandID::TxInt8 & 0b1111);
 
   int8_t test_numbers[8] = {1, -2, 3, -4, 5, -6, 7, -8};
 
@@ -109,7 +110,7 @@ TEST_F(RoverCanMasterTest, TxInt16SendsCorrectPayloadData) {
   uint8_t device = 1;
   uint16_t expected_header = ((group & 0b11) << 9) |
                              ((device & 0b11111) << 4) |
-                             (CommandID::TXINT16 & 0b1111);
+                             (CommandID::TxInt16 & 0b1111);
 
   int16_t test_numbers[4] = {1000, -2000, 3000, -4000};
 
@@ -134,7 +135,7 @@ TEST_F(RoverCanMasterTest, TxFloatSendsCorrectPayloadData) {
   uint8_t device = 8;
   uint16_t expected_header = ((group & 0b11) << 9) |
                              ((device & 0b11111) << 4) |
-                             (CommandID::TXFLOAT & 0b1111);
+                             (CommandID::TxFloat & 0b1111);
 
   float test_numbers[2] = {1.23f, 4.56f};
 
@@ -158,7 +159,7 @@ TEST_F(RoverCanMasterTest, TxDataSendsCorrectPayloadData)
   uint8_t device = 12;
   uint16_t expected_header = ((group & 0b11) << 9) |
                              ((device & 0b11111) << 4) |
-                             (CommandID::TXDATA & 0b1111);
+                             (CommandID::TxData & 0b1111);
 
   uint8_t test_data[8] = {0xAA, 0xBB, 0xCC, 0xDD, 0x11, 0x22, 0x33, 0x44};
 
@@ -177,20 +178,20 @@ TEST_F(RoverCanMasterTest, ConfigureSocketHardwareFiltersAndRead)
 {
   uint32_t expected_ids[8] = {0};
   uint32_t expected_masks[8] = {0};
-  expected_ids[0]   = CommandID::BRINT8;
-  expected_masks[0] = HeaderMask::CMD_MASK;
+  expected_ids[0]   = CommandID::BrInt8;
+  expected_masks[0] = HeaderMask::CmdMask;
 
   EXPECT_CALL(mock_can, set_socket_filter(_, _, 8))
     .Times(1);
   mock_can.set_socket_filter(expected_ids, expected_masks, 8);
 
   CANFrame broadcast_msg;
-  broadcast_msg.can_id = (2 << 9) | (2 << 4) | CommandID::BRINT8;
+  broadcast_msg.can_id = (2 << 9) | (2 << 4) | CommandID::BrInt8;
   broadcast_msg.can_dlc = 8;
   std::memset(broadcast_msg.data, 5, 8);
 
   CANFrame transmit_msg;
-  transmit_msg.can_id = (2 << 9) | (2 << 4) | CommandID::TXINT8;
+  transmit_msg.can_id = (2 << 9) | (2 << 4) | CommandID::TxInt8;
   transmit_msg.can_dlc = 8;
   std::memset(transmit_msg.data, 9, 8);
 
