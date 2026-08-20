@@ -1,5 +1,5 @@
 #pragma once
-#include <cstddef>
+#include <stddef.h>
 #include <stdint.h>
 
 #define CanDataLength 8
@@ -25,6 +25,6 @@ class GenericCan {
         virtual bool set_socket_filter(
             const uint32_t can_ids[],
             const uint32_t can_masks[],
-            std::size_t count
+            size_t count
         ) = 0;
 };

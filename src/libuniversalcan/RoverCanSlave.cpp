@@ -107,7 +107,7 @@ int RoverCanSlave::br_int8(
     }
 
     return can->writeMSG(
-        generate_can_id(group_id, device_id, CommandID::BrInt8),
+        CanUtils::generate_can_id(group_id, device_id, CommandID::BrInt8),
         reinterpret_cast<const char*>(data),
         kPayloadLength
     );
@@ -123,7 +123,7 @@ uint8_t group_id,
     }
 
     return can->writeMSG(
-        generate_can_id(group_id, device_id, CommandID::BrInt16),
+        CanUtils::generate_can_id(group_id, device_id, CommandID::BrInt16),
         reinterpret_cast<const char*>(data),
         kPayloadLength
     );
@@ -139,7 +139,7 @@ int RoverCanSlave::br_float(
     }
 
     return can->writeMSG(
-        generate_can_id(group_id, device_id, CommandID::BrFloat),
+        CanUtils::generate_can_id(group_id, device_id, CommandID::BrFloat),
         reinterpret_cast<const char*>(data),
         kPayloadLength
     );
@@ -155,7 +155,7 @@ int RoverCanSlave::br_data(
     }
 
     return can->writeMSG(
-        generate_can_id(group_id, device_id, CommandID::BrData),
+        CanUtils::generate_can_id(group_id, device_id, CommandID::BrData),
         reinterpret_cast<const char*>(data),
         kPayloadLength
     );
@@ -171,18 +171,14 @@ int RoverCanSlave::br_data2(
     }
 
     return can->writeMSG(
-        generate_can_id(group_id, device_id, CommandID::BrData2),
+        CanUtils::generate_can_id(group_id, device_id, CommandID::BrData2),
         reinterpret_cast<const char*>(data),
         kPayloadLength
     );
 }
 
 void RoverCanSlave::handle_simple_call() {}
-
 void RoverCanSlave::handle_tx_int8_call(uint8_t, int8_t[8]) {}
-
 void RoverCanSlave::handle_tx_int16_call(uint8_t, int16_t[4]) {}
-
 void RoverCanSlave::handle_tx_float_call(uint8_t, float[2]) {}
-
 void RoverCanSlave::handle_tx_data_call(uint8_t, uint8_t[8]) {}

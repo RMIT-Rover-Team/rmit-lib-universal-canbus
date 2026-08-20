@@ -33,8 +33,6 @@ private:
 
   void dispatch(const CANFrame& frame);
 
-  static uint16_t generate_can_id(uint8_t group_id, uint8_t device_id, uint8_t command_id);
-
   //Dummy handlers for uninitialised commands
   static void handle_simple_call();
   static void handle_tx_int8_call(uint8_t device_id, int8_t numbers[8]);

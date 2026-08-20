@@ -1,5 +1,6 @@
 #include "CommandUtils.h"
 #include <stdint.h>
+#include <stddef.h>
 
 //Debug
 /*void dumpBufferCM(unsigned char* buffer, int size) {
@@ -38,7 +39,7 @@ int Command::getBufferLength(){
 //adds a float
 void Command::addFloat(float value){
   cF.value = value;
-  for (int i = 0; i < sizeof(float); i++) {
+  for (size_t i = 0; i < sizeof(float); i++) {
     buffer[dataIndex+i] = cF.data[i];
   }
   dataIndex += sizeof(float);
@@ -48,7 +49,7 @@ void Command::addFloat(float value){
 void Command::addInt8(int8_t value) {
   c8.value = value;
   
-  for (int i = 0; i < sizeof(int8_t); i++) {
+  for (size_t i = 0; i < sizeof(int8_t); i++) {
     buffer[dataIndex+i] = c8.data[i];
   }
 
@@ -59,7 +60,7 @@ void Command::addInt8(int8_t value) {
 void Command::addInt16(int16_t value) {
   c16.value = value;
   
-  for (int i = 0; i < sizeof(int16_t); i++) {
+  for (size_t i = 0; i < sizeof(int16_t); i++) {
     buffer[dataIndex+i] = c16.data[i];
   }
 
@@ -70,7 +71,7 @@ void Command::addInt16(int16_t value) {
 void Command::addUInt8(uint8_t value){
   cU8.value = value;
   
-  for (int i = 0; i < sizeof(uint8_t); i++) {
+  for (size_t i = 0; i < sizeof(uint8_t); i++) {
     buffer[dataIndex+i] = cU8.data[i];
   }
 
@@ -81,7 +82,7 @@ void Command::addUInt8(uint8_t value){
 void Command::addUInt16(uint16_t value){
   cU16.value = value;
   
-  for (int i = 0; i < sizeof(uint16_t); i++) {
+  for (size_t i = 0; i < sizeof(uint16_t); i++) {
     buffer[dataIndex+i] = cU16.data[i];
   }
 
@@ -92,7 +93,7 @@ void Command::addUInt16(uint16_t value){
 void Command::addBool(bool value){
   cB.value = value;
 
-  for (int i = 0; i < sizeof(bool); i++) {
+  for (size_t i = 0; i < sizeof(bool); i++) {
       buffer[dataIndex+i] = cB.data[i];
   }
 
@@ -107,7 +108,7 @@ void Command::addBool(bool value){
 //Gets the next float
 float Command::getNextFloat(){
   //Read the bytes from dataIndex to dataIndex+sizeof(double) and then convert back to double
-  for(int i = 0; i < sizeof(float); i++){
+  for(size_t i = 0; i < sizeof(float); i++){
     cF.data[i] = buffer[dataIndex + i];
   }
 
@@ -118,7 +119,7 @@ float Command::getNextFloat(){
 //Gets the next uint8
 uint8_t Command::getNextUint8(){
   //Read the bytes from dataIndex to dataIndex+sizeof(uint8_t) and then convert back to uint8
-  for(int i = 0; i < sizeof(uint8_t); i++){
+  for(size_t i = 0; i < sizeof(uint8_t); i++){
     cU8.data[i] = buffer[dataIndex +i];
   }
   dataIndex += sizeof(uint8_t);
@@ -128,7 +129,7 @@ uint8_t Command::getNextUint8(){
 //Gets the next uint16
 uint16_t Command::getNextUint16(){
   //Read the bytes from dataIndex to dataIndex+sizeof(uint8_t) and then convert back to uint8
-  for(int i = 0; i < sizeof(uint16_t); i++){
+  for(size_t i = 0; i < sizeof(uint16_t); i++){
     cU16.data[i] = buffer[dataIndex +i];
   }
   dataIndex += sizeof(uint16_t);
@@ -138,7 +139,7 @@ uint16_t Command::getNextUint16(){
 //Gets the next bool
 bool Command::getNextBool(){
   //Read the bytes from dataIndex to dataIndex+sizeof(bool) and then convert back to bool
-  for(int i = 0; i < sizeof(bool); i++){
+  for(size_t i = 0; i < sizeof(bool); i++){
     cB.data[i] = buffer[dataIndex +i];
   }
   dataIndex += sizeof(bool);
@@ -149,7 +150,7 @@ bool Command::getNextBool(){
 
 //Clears the command buffer
 void Command::clearCommand(){
-  for (int index = 0; index < maximumCommandLength; index++){
+  for (size_t index = 0; index < maximumCommandLength; index++){
     buffer[index] = 0;
   }
   dataIndex = dataStartIndex;
