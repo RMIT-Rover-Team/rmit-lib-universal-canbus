@@ -40,17 +40,12 @@ int main(int argc, char** argv) {
     help_config = load_help_config(
       std::filesystem::path(UNICANMON_CONFIG_DIR) / "excavator.toml"
     );
-  } catch (const std::exception& exception) {
-    std::cerr << "Failed to load help config: " << exception.what() << '\n';
-    return 1;
-  }
-
-  try {
     alias_config = load_alias_config(
       std::filesystem::path(UNICANMON_CONFIG_DIR) / "excavator.toml"
     );
   } catch (const std::exception& exception) {
-    std::cerr << "Failed to load alias config: " << exception.what() << '\n';
+    std::cerr << "Failed to load config: " << exception.what() << '\n';
+    return 1;
   }
 
 
