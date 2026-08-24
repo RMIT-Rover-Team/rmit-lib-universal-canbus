@@ -32,7 +32,7 @@ int Command::getBufferLength(){
   return maximumCommandLength;
 }
 
-/* 
+/*
   The following commands are used to build a command
 */
 
@@ -48,7 +48,7 @@ void Command::addFloat(float value){
 // adds an int8
 void Command::addInt8(int8_t value) {
   c8.value = value;
-  
+
   for (size_t i = 0; i < sizeof(int8_t); i++) {
     buffer[dataIndex+i] = c8.data[i];
   }
@@ -59,7 +59,7 @@ void Command::addInt8(int8_t value) {
 // adds an int8
 void Command::addInt16(int16_t value) {
   c16.value = value;
-  
+
   for (size_t i = 0; i < sizeof(int16_t); i++) {
     buffer[dataIndex+i] = c16.data[i];
   }
@@ -70,7 +70,7 @@ void Command::addInt16(int16_t value) {
 //adds a uint8
 void Command::addUInt8(uint8_t value){
   cU8.value = value;
-  
+
   for (size_t i = 0; i < sizeof(uint8_t); i++) {
     buffer[dataIndex+i] = cU8.data[i];
   }
@@ -81,7 +81,7 @@ void Command::addUInt8(uint8_t value){
 //adds a uint16
 void Command::addUInt16(uint16_t value){
   cU16.value = value;
-  
+
   for (size_t i = 0; i < sizeof(uint16_t); i++) {
     buffer[dataIndex+i] = cU16.data[i];
   }

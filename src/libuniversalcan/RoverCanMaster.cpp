@@ -49,7 +49,7 @@ void RoverCanMaster::tx_int8(uint8_t group, uint8_t device, int8_t numbers[8]) {
 
   uint16_t canbus_header = generate_can_id(group, device, CommandID::TxInt8);
 
-  for (int i = 0; i < 8; i++) {
+  for (size_t i = 0; i < 8; i++) {
     myCommand.addInt8(numbers[i]);
   }
 
@@ -62,7 +62,7 @@ void RoverCanMaster::tx_int16(uint8_t group, uint8_t device, int16_t numbers[4])
 
   uint16_t canbus_header = generate_can_id(group, device, CommandID::TxInt16);
 
-  for (int i = 0; i < 4; i++) {
+  for (size_t i = 0; i < 4; i++) {
     myCommand.addInt16(numbers[i]);
   }
 
@@ -75,7 +75,7 @@ void RoverCanMaster::tx_float(uint8_t group, uint8_t device, float numbers[2]) {
 
   uint16_t canbus_header = generate_can_id(group, device, CommandID::TxFloat);
 
-  for (int i = 0; i < 2; i++) {
+  for (size_t i = 0; i < 2; i++) {
     myCommand.addFloat(numbers[i]);
   }
 
@@ -88,7 +88,7 @@ void RoverCanMaster::tx_data(uint8_t group, uint8_t device, uint8_t data[8]) {
   
   uint16_t canbus_header = generate_can_id(group, device, CommandID::TxData);
 
-  for (int i = 0; i < 8; i++) {
+  for (size_t i = 0; i < 8; i++) {
     myCommand.addUInt8(data[i]);
   }
 
@@ -101,7 +101,7 @@ void RoverCanMaster::tx_data2(uint8_t group, uint8_t device, uint8_t data[8]) {
   
   uint16_t canbus_header = generate_can_id(group, device, CommandID::TxData2);
 
-  for (int i = 0; i < 8; i++) {
+  for (size_t i = 0; i < 8; i++) {
     myCommand.addUInt8(data[i]);
   }
 
@@ -132,7 +132,7 @@ void RoverCanMaster::listen_thread() {
       }
       int group_id  = (message.can_id &
                         HeaderMask::GroupMask) >>
-                        HeaderLayout::DeviceIdSize + HeaderLayout::CmdIdSize;
+                       (HeaderLayout::DeviceIdSize + HeaderLayout::CmdIdSize);
       int device_id = (message.can_id &
                         HeaderMask::DeviceMask) >>
                         HeaderLayout::CmdIdSize;

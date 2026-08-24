@@ -54,7 +54,7 @@ uint16_t DRV_CANFDSPI_CalculateCRC16(uint8_t *data, uint16_t size) {
  * @brief                   Init can and set speed
  *
  * @param speedset    -     Data transmission rate
- * 
+ *
  * @param clockset    -     Frequency set
  */
 byte mcp2518fd::begin(uint32_t speedset, const byte clockset) {
@@ -98,7 +98,7 @@ int8_t mcp2518fd::mcp2518fd_reset(void) {
  * @brief                   Reads byte from breakout board
  *
  * @param address -         Address of byte to read
- * 
+ *
  * @param *rxd -            Buffer to receive data in
  */
 int8_t mcp2518fd::mcp2518fd_ReadByte(uint16_t address, uint8_t *rxd) {
@@ -138,7 +138,7 @@ int8_t mcp2518fd::mcp2518fd_ReadByte(uint16_t address, uint8_t *rxd) {
  * @brief                   Writes byte to breakout board
  *
  * @param address -         Address of byte to write
- * 
+ *
  * @param txd -             Byte to write
  */
 int8_t mcp2518fd::mcp2518fd_WriteByte(uint16_t address, uint8_t txd) {
@@ -169,7 +169,7 @@ int8_t mcp2518fd::mcp2518fd_WriteByte(uint16_t address, uint8_t txd) {
  * @brief                   Reads 32 bit word from breakout board
  *
  * @param address -         Address of word to read
- * 
+ *
  * @param *rxd -            Buffer to receive data in
  */
 int8_t mcp2518fd::mcp2518fd_ReadWord(uint16_t address, uint32_t *rxd) {
@@ -210,7 +210,7 @@ int8_t mcp2518fd::mcp2518fd_ReadWord(uint16_t address, uint32_t *rxd) {
  * @brief                   Writes 32 bit word to breakout board
  *
  * @param address -         Address of word to write
- * 
+ *
  * @param txd -             Byte to write
  */
 int8_t mcp2518fd::mcp2518fd_WriteWord(uint16_t address, uint32_t txd) {
@@ -249,7 +249,7 @@ int8_t mcp2518fd::mcp2518fd_WriteWord(uint16_t address, uint32_t txd) {
  * @brief                   Reads 16 bit word from breakout board
  *
  * @param address -         Address of word to read
- * 
+ *
  * @param *rxd -            Buffer to receive data in
  */
 int8_t mcp2518fd::mcp2518fd_ReadHalfWord(uint16_t address, uint16_t *rxd) {
@@ -290,7 +290,7 @@ int8_t mcp2518fd::mcp2518fd_ReadHalfWord(uint16_t address, uint16_t *rxd) {
  * @brief                   Writes 16 bit word to breakout board
  *
  * @param address -         Address of word to write
- * 
+ *
  * @param txd -             Byte to write
  */
 int8_t mcp2518fd::mcp2518fd_WriteHalfWord(uint16_t address, uint16_t txd) {
@@ -327,9 +327,9 @@ int8_t mcp2518fd::mcp2518fd_WriteHalfWord(uint16_t address, uint16_t txd) {
  * @brief                   Reads n bytes from breakout board
  *
  * @param address -         Address of first byte to read
- * 
+ *
  * @param *rxd -            Buffer to receive data in
- * 
+ *
  * @param nBytes   -        number of bytes to read
  */
 int8_t mcp2518fd::mcp2518fd_ReadByteArray(uint16_t address, uint8_t *rxd,
@@ -374,9 +374,9 @@ int8_t mcp2518fd::mcp2518fd_ReadByteArray(uint16_t address, uint8_t *rxd,
  * @brief                   Writes n bytes to breakout board
  *
  * @param address -         Address of first byte to write
- * 
+ *
  * @param *txd -            Buffer with data to be sent
- * 
+ *
  * @param nBytes   -        number of bytes to write
  */
 int8_t mcp2518fd::mcp2518fd_WriteByteArray(uint16_t address, uint8_t *txd,
@@ -415,7 +415,7 @@ int8_t mcp2518fd::mcp2518fd_WriteByteArray(uint16_t address, uint8_t *txd,
  * @brief                   Writes byte to breakout board with CRC method
  *
  * @param address -         Address of byte to write
- * 
+ *
  * @param txd -             Byte to write
  */
 int8_t mcp2518fd::mcp2518fd_WriteByteSafe(uint16_t address, uint8_t txd) {
@@ -454,7 +454,7 @@ int8_t mcp2518fd::mcp2518fd_WriteByteSafe(uint16_t address, uint8_t txd) {
  * @brief                   Writes 32 bit word to breakout board with CRC method
  *
  * @param address -         Address of word to write
- * 
+ *
  * @param txd -             Word to write
  */
 int8_t mcp2518fd::mcp2518fd_WriteWordSafe(uint16_t address, uint32_t txd) {
@@ -501,14 +501,14 @@ int8_t mcp2518fd::mcp2518fd_WriteWordSafe(uint16_t address, uint32_t txd) {
  * @brief                   Reads byteS from breakout board with CRC method
  *
  * @param address -         Address of first byte to read
- * 
+ *
  * @param *rxd -             Buffer to store bytes
- * 
+ *
  * @param nBytes -          Number of bytes to read
- * 
- * @param fromRam -         
- * 
- * @param *crcIsCorrect  -  Variable containig feedback about CRC   
+ *
+ * @param fromRam -
+ *
+ * @param *crcIsCorrect  -  Variable containig feedback about CRC
  */
 int8_t mcp2518fd::mcp2518fd_ReadByteArrayWithCRC(uint16_t address, uint8_t *rxd,
                                                  uint16_t nBytes, bool fromRam,
@@ -577,12 +577,12 @@ int8_t mcp2518fd::mcp2518fd_ReadByteArrayWithCRC(uint16_t address, uint8_t *rxd,
  * @brief                   Write bytes to breakout board with CRC method
  *
  * @param address -         Address of first byte to write
- * 
+ *
  * @param *txd -            Bytes to write
- * 
+ *
  * @param nBytes -          Number of bytes to write
- * 
- * @param fromRam -         
+ *
+ * @param fromRam -
  */
 int8_t mcp2518fd::mcp2518fd_WriteByteArrayWithCRC(uint16_t address,
                                                   uint8_t *txd, uint16_t nBytes,
@@ -632,10 +632,10 @@ int8_t mcp2518fd::mcp2518fd_WriteByteArrayWithCRC(uint16_t address,
  * @brief                   Read 32 bit words from breakout board
  *
  * @param address -         Address of first word to read
- * 
+ *
  * @param *rxd -            buffer to store read bytes
- * 
- * @param nWords -          Number of words to read      
+ *
+ * @param nWords -          Number of words to read
  */
 int8_t mcp2518fd::mcp2518fd_ReadWordArray(uint16_t address, uint32_t *rxd,
                                           uint16_t nWords) {
@@ -683,10 +683,10 @@ int8_t mcp2518fd::mcp2518fd_ReadWordArray(uint16_t address, uint32_t *rxd,
  * @brief                   Write 32 bit words to breakout board
  *
  * @param address -         Address of first word to write
- * 
+ *
  * @param *txd -            Words to write
- * 
- * @param nWords -          Number of words to write      
+ *
+ * @param nWords -          Number of words to write
  */
 int8_t mcp2518fd::mcp2518fd_WriteWordArray(uint16_t address, uint32_t *txd,
                                            uint16_t nWords) {
@@ -727,7 +727,7 @@ int8_t mcp2518fd::mcp2518fd_WriteWordArray(uint16_t address, uint32_t *txd,
 
 /**
  * @brief                   Enable error correcting code
- * 
+ *
  */
 int8_t mcp2518fd::mcp2518fd_EccEnable() {
   int8_t spiTransferError = 0;
@@ -752,7 +752,7 @@ int8_t mcp2518fd::mcp2518fd_EccEnable() {
 
 /**
  * @brief                   Initialize RAM
- * 
+ *
  */
 int8_t mcp2518fd::mcp2518fd_RamInit(uint8_t d) {
   uint8_t txd[SPI_DEFAULT_BUFFER_LENGTH];
@@ -779,7 +779,7 @@ int8_t mcp2518fd::mcp2518fd_RamInit(uint8_t d) {
 
 /**
  * @brief                   Configure object reset
- * 
+ *
  */
 int8_t mcp2518fd::mcp2518fd_ConfigureObjectReset(CAN_CONFIG *config) {
   REG_CiCON ciCon;
@@ -803,7 +803,7 @@ int8_t mcp2518fd::mcp2518fd_ConfigureObjectReset(CAN_CONFIG *config) {
 
 /**
  * @brief                   Sets all configuration data from CAN_CONFIG structure
- * 
+ *
  * @param *config           Structure containig config data
  */
 int8_t mcp2518fd::mcp2518fd_Configure(CAN_CONFIG *config) {
@@ -918,14 +918,14 @@ int8_t mcp2518fd::mcp2518fd_FilterObjectConfigure(CAN_FILTER filter,
 
   Serial.print("FILT-");
   Serial.println(a);
-  
+
   //fObj.word |= 0x20000000;
-  
+
   Serial.println(fObj.word, HEX);
-  
+
   spiTransferError = mcp2518fd_WriteWord(a, fObj.word);
-  
-  
+
+
 
   return spiTransferError;
 }
@@ -984,7 +984,7 @@ static const uint8_t  MAX_DATA_SJW             = 16 ;
 
 /**
  * @brief                   Bittime calculation
- * 
+ *
  */
 int mcp2518fd::calcBittime(const uint32_t inDesiredArbitrationBitRate,
                            const uint32_t inTolerancePPM)
@@ -2084,7 +2084,7 @@ byte mcp2518fd::init_Mask(byte num, byte ext, unsigned long ulData) {
 *********************************************************************************************************/
 byte mcp2518fd::init_Filt(byte num, byte ext, unsigned long ulData) {
   int8_t err;
-  
+
   err = mcp2518fd_OperationModeSelect(CAN_CONFIGURATION_MODE);
 
   // Setup RX Filter
@@ -2101,7 +2101,7 @@ byte mcp2518fd::init_Filt(byte num, byte ext, unsigned long ulData) {
   return err;
 }
 
-// 
+//
 byte mcp2518fd::CANFDSPI_FilterDisable(CAN_FILTER filter)
 {
     uint16_t a;
@@ -2137,31 +2137,31 @@ byte mcp2518fd::init_Filt_Mask(byte num, byte ext, unsigned long f, unsigned lon
     fObj.SID11 = 0;
     fObj.EID = ext;
     fObj.EXIDE = 0;
-    
+
     /*mcp2518fd_FilterObjectConfigure(CAN_FILTER filter,
                                                   CAN_FILTEROBJ_ID *id)*/
-   
+
     mcp2518fd_FilterObjectConfigure((CAN_FILTER)num, &fObj);
-    
+
     CAN_MASKOBJ_ID mObj;
     mObj.MSID = m;
     mObj.MSID11 = 0;
     mObj.MEID = ext;
     mObj.MIDE = 1;
-    
+
     /*mcp2518fd_FilterMaskConfigure(CAN_FILTER filter,
                                                 CAN_MASKOBJ_ID *mask) */
-    
+
     mcp2518fd_FilterMaskConfigure((CAN_FILTER)num, &mObj);
-    
-    
+
+
     /*mcp2518fd_FilterToFifoLink(CAN_FILTER filter,
                                              CAN_FIFO_CHANNEL channel,
                                              bool enable)*/
-                                             
-    bool filterEnable = true;                                         
+
+    bool filterEnable = true;
     mcp2518fd_FilterToFifoLink((CAN_FILTER)num, APP_RX_FIFO, filterEnable);
-    
+
     return 0;
 }
 
@@ -2344,8 +2344,8 @@ byte mcp2518fd::sendMsgBuf(unsigned long id, byte ext, byte rtr, byte len,
 
 /**
  * @brief                   Read RX and TX interrupt bits. Function uses status
- *reading, but translates.     
- * 
+ *reading, but translates.
+ *
  * @return                  RX and TX interrupt bits.
  */
 byte mcp2518fd::readRxTxStatus(void) {
@@ -2358,9 +2358,9 @@ byte mcp2518fd::readRxTxStatus(void) {
 /**
  * @brief                   Return first found rx CANINTF status and clears it
  *from parameter.
- * 
- * @param *status     -          
- * 
+ *
+ * @param *status     -
+ *
  * @return                  Return first found rx CANINTF status and clears it
 *from parameter.
  */
@@ -2371,11 +2371,11 @@ byte mcp2518fd::checkClearRxStatus(byte *status) {
 /**
  * @brief                   Return specified buffer of first found tx CANINTF
  *status and clears it from parameter.
- * 
- * @param *status     -         
- * 
- * @param iTxBuf     -         
- * 
+ *
+ * @param *status     -
+ *
+ * @param iTxBuf     -
+ *
  * @return                  Return specified buffer of first found tx CANINTF
  *status and clears it from parameter.
  */
@@ -2386,9 +2386,9 @@ byte mcp2518fd::checkClearTxStatus(byte *status, byte iTxBuf) {
 
 /**
  * @brief                   switch supported pins between HiZ, interrupt, output
- * 
+ *
  * @param pin     -         Pin to modify
- * 
+ *
  * @return                  SPI transfer error
  */
 bool mcp2518fd::mcpPinMode(const byte pin, const byte mode) {
@@ -2417,9 +2417,9 @@ bool mcp2518fd::mcpPinMode(const byte pin, const byte mode) {
 
 /**
  * @brief                   write HIGH or LOW from supported pins
- * 
+ *
  * @param pin     -         Pin to modify
- * 
+ *
  * @return                  SPI transfer error
  */
 bool mcp2518fd::mcpDigitalWrite(const byte pin, const byte mode) {
@@ -2459,9 +2459,9 @@ bool mcp2518fd::mcpDigitalWrite(const byte pin, const byte mode) {
 
 /**
  * @brief                   read HIGH or LOW from supported pins
- * 
+ *
  * @param pin     -         Pin to read
- * 
+ *
  * @return                  state
  */
 byte mcp2518fd::mcpDigitalRead(const byte pin) {
@@ -2491,9 +2491,9 @@ byte mcp2518fd::mcpDigitalRead(const byte pin) {
 
 /**
  * @brief                   Convert Data Lenght Code to lenght
- * 
+ *
  * @param len     -         Data Lenght Code
- * 
+ *
  * @return                  Lenght
  */
 byte CANFD::dlc2len(byte dlc) {
@@ -2513,9 +2513,9 @@ byte CANFD::dlc2len(byte dlc) {
 
 /**
  * @brief                   Convert lenght to Data Lenght Code
- * 
+ *
  * @param len     -         Lenght in bits
- * 
+ *
  * @return                  Data Lenght Code
  */
 byte CANFD::len2dlc(byte len) {
@@ -2529,4 +2529,3 @@ byte CANFD::len2dlc(byte len) {
   else if (len <= 48) return CAN_DLC_48;
   return CAN_DLC_64;
 }
-
