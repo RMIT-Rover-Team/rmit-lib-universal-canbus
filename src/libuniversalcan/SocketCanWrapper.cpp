@@ -253,13 +253,13 @@ bool WrappedCANBus::set_socket_filter(
 }
 
 //debug data dump
-void dumpBuffer(uint8_t* buffer, int size) {
+void dumpBuffer(const uint8_t* buffer, int size) {
   for (int i = 0; i < size; i++) {
     printf("%02x ", buffer[i]);
   }
   printf("\n");
 }
-void dumpBuffer(char* buffer, int size) {
+void dumpBuffer(const char* buffer, int size) {
   for (int i = 0; i < size; i++) {
     printf("%02x ", (uint8_t)buffer[i]);
   }

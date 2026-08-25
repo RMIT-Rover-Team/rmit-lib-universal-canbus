@@ -6,6 +6,7 @@
 #include "CanProtocol.h"
 
 #include <cstring>
+#include <span>
 
 using ::testing::_;
 
@@ -206,7 +207,7 @@ TEST_F(RoverCanMasterTest, ConfigureSocketHardwareFiltersAndRead)
     .WillOnce(::testing::Return(broadcast_msg));
 
 
-  master->handle_br_int8 = +[](uint8_t group, uint8_t device, int8_t data[8]) {
+  master->handle_br_int8 = +[](uint8_t group, uint8_t device, std::span<const int8_t, 8> data) {
       EXPECT_EQ(group, 2);
       EXPECT_EQ(device, 2);
       EXPECT_EQ(data[0], 5);

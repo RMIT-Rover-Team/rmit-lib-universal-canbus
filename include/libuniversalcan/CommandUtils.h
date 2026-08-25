@@ -72,10 +72,10 @@ class Command {
     ~Command();
 
     //Gets the buffer (For sending and receiving)
-    unsigned char* getBuffer();
+    const unsigned char* getBuffer() const;
 
     //Gets the buffer length
-    int getBufferLength();
+    int getBufferLength() const;
 
     //Clears the command buffer
     void clearCommand();

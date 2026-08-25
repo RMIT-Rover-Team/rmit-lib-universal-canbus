@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <vector>
 
 struct HelpCommand {
@@ -31,7 +32,7 @@ struct AppConfig {
   const HelpConfig help;
   const AliasConfig aliases;
 
-  AppConfig(const std::string_view config_name);
+  AppConfig(std::string_view config_name);
 };
 HelpConfig load_help_config(const std::filesystem::path& path);
 AliasConfig load_alias_config(const std::filesystem::path& path);

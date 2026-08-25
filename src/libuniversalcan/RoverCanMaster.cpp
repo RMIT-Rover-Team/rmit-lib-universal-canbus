@@ -14,7 +14,7 @@ RoverCanMaster::RoverCanMaster(GenericCan& my_can)
   : can(my_can){
 }
 
-void RoverCanMaster::ping(const uint8_t group, const uint8_t device) const {
+void RoverCanMaster::ping(uint8_t group, uint8_t device) const {
   // printf("Ping\n");
   Command myCommand;
 
@@ -23,7 +23,7 @@ void RoverCanMaster::ping(const uint8_t group, const uint8_t device) const {
   can.writeMSG(canbus_header, 0, 0);
 }
 
-void RoverCanMaster::estop(const uint8_t group, const uint8_t device) const {
+void RoverCanMaster::estop(uint8_t group, uint8_t device) const {
   // printf("Estop\n");
   Command myCommand;
 
@@ -32,7 +32,7 @@ void RoverCanMaster::estop(const uint8_t group, const uint8_t device) const {
   can.writeMSG(canbus_header, 0, 0);
 }
 
-void RoverCanMaster::tx_int8(const uint8_t group, const uint8_t device, std::span<const int8_t, 8> numbers) const{
+void RoverCanMaster::tx_int8(uint8_t group, uint8_t device, std::span<const int8_t, 8> numbers) const{
   // printf("Tx_int8");
   Command myCommand;
 
@@ -42,10 +42,14 @@ void RoverCanMaster::tx_int8(const uint8_t group, const uint8_t device, std::spa
     myCommand.addInt8(numbers[i]);
   }
 
-  can.writeMSG(canbus_header, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
+  can.writeMSG(
+    canbus_header,
+    reinterpret_cast<const char*>(myCommand.getBuffer()),
+    myCommand.getBufferLength()
+  );
 }
 
-void RoverCanMaster::tx_int16(const uint8_t group, const uint8_t device, std::span<const int16_t, 4> numbers) const {
+void RoverCanMaster::tx_int16(uint8_t group, uint8_t device, std::span<const int16_t, 4> numbers) const {
   // printf("Tx_int16");
   Command myCommand;
 
@@ -55,10 +59,14 @@ void RoverCanMaster::tx_int16(const uint8_t group, const uint8_t device, std::sp
     myCommand.addInt16(numbers[i]);
   }
 
-  can.writeMSG(canbus_header, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
+  can.writeMSG(
+    canbus_header,
+    reinterpret_cast<const char*>(myCommand.getBuffer()),
+    myCommand.getBufferLength()
+  );
 }
 
-void RoverCanMaster::tx_float(const uint8_t group, const uint8_t device, std::span<const float, 2> numbers) const {
+void RoverCanMaster::tx_float(uint8_t group, uint8_t device, std::span<const float, 2> numbers) const {
   // printf("Tx_float");
   Command myCommand;
 
@@ -68,10 +76,14 @@ void RoverCanMaster::tx_float(const uint8_t group, const uint8_t device, std::sp
     myCommand.addFloat(numbers[i]);
   }
 
-  can.writeMSG(canbus_header, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
+  can.writeMSG(
+    canbus_header,
+    reinterpret_cast<const char*>(myCommand.getBuffer()),
+    myCommand.getBufferLength()
+  );
 }
 
-void RoverCanMaster::tx_data(const uint8_t group, const uint8_t device, std::span<const uint8_t, 8> data) const {
+void RoverCanMaster::tx_data(uint8_t group, uint8_t device, std::span<const uint8_t, 8> data) const {
   // printf("Tx_data");
   Command myCommand;
 
@@ -81,10 +93,14 @@ void RoverCanMaster::tx_data(const uint8_t group, const uint8_t device, std::spa
     myCommand.addUInt8(data[i]);
   }
 
-  can.writeMSG(canbus_header, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
+  can.writeMSG(
+    canbus_header,
+    reinterpret_cast<const char*>(myCommand.getBuffer()),
+    myCommand.getBufferLength()
+  );
 }
 
-void RoverCanMaster::tx_data2(const uint8_t group, const uint8_t device, std::span<const uint8_t, 8> data) const {
+void RoverCanMaster::tx_data2(uint8_t group, uint8_t device, std::span<const uint8_t, 8> data) const {
   // printf("Tx_data");
   Command myCommand;
 
@@ -94,7 +110,11 @@ void RoverCanMaster::tx_data2(const uint8_t group, const uint8_t device, std::sp
     myCommand.addUInt8(data[i]);
   }
 
-  can.writeMSG(canbus_header, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
+  can.writeMSG(
+    canbus_header,
+    reinterpret_cast<const char*>(myCommand.getBuffer()),
+    myCommand.getBufferLength()
+  );
 }
 
 std::vector<CANFrame> RoverCanMaster::frame_history() const {
@@ -139,7 +159,7 @@ void RoverCanMaster::listen_thread() {
 
           int8_t data[8] = {};
           std::memcpy(data, message.data, sizeof(data));
-          (*handle_br_int8)(group_id, device_id, data);
+          (*handle_br_int8)(group_id, device_id, std::span<const int8_t, 8>{data});
           break;
         }
         case CommandID::BrInt16: {
@@ -147,7 +167,7 @@ void RoverCanMaster::listen_thread() {
 
           int16_t data[4] = {};
           std::memcpy(data, message.data, sizeof(data));
-          (*handle_br_int16)(group_id, device_id, data);
+          (*handle_br_int16)(group_id, device_id, std::span<const int16_t, 4>{data});
           break;
         }
         case CommandID::BrFloat: {
@@ -156,7 +176,7 @@ void RoverCanMaster::listen_thread() {
 
           float data[2] = {};
           std::memcpy(data, message.data, sizeof(data));
-          (*handle_br_float)(group_id, device_id, data);
+          (*handle_br_float)(group_id, device_id, std::span<const float, 2>{data});
           break;
         }
         case CommandID::BrData: {

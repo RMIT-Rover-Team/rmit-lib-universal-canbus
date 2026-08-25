@@ -23,12 +23,12 @@ Command::~Command(){
 }
 
 //Gets the buffer (For sending and receiving)
-unsigned char* Command::getBuffer(){
+const unsigned char* Command::getBuffer() const {
   return buffer;
 }
 
 //Gets the buffer length
-int Command::getBufferLength(){
+int Command::getBufferLength() const {
   return maximumCommandLength;
 }
 

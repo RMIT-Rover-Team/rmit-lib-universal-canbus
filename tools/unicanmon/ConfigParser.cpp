@@ -6,7 +6,7 @@
 
 #include "toml++/toml.hpp"  // IWYU pragma: keep
 
-AppConfig::AppConfig(const std::string_view config_name) :
+AppConfig::AppConfig(std::string_view config_name) :
   help(load_help_config(
     std::filesystem::path(UNICANMON_CONFIG_DIR) / config_name)),
   aliases(load_alias_config(

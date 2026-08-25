@@ -97,7 +97,7 @@ template <typename T> std::optional<T> parse_input(const std::string& text) {
   }
 }
 
-template <typename T> std::optional<CANPacket<T>> parse_tx_input(const std::span<std::string>& tokens, std::vector<std::string>& output_lines) {
+template <typename T> std::optional<CANPacket<T>> parse_tx_input(std::span<const std::string> tokens, std::vector<std::string>& output_lines) {
   static_assert(std::is_arithmetic_v<T>);
   static_assert(8 % sizeof(T) == 0);
 
@@ -193,7 +193,7 @@ void dispatch(
       context.master.tx_int8(
         input->group,
         input->device,
-        input->numbers.data()
+        input->numbers
       );
       break;
     }
@@ -208,7 +208,7 @@ void dispatch(
       context.master.tx_int16(
         input->group,
         input->device,
-        input->numbers.data()
+        input->numbers
       );
       break;
     }
@@ -223,7 +223,7 @@ void dispatch(
       context.master.tx_float(
         input->group,
         input->device,
-        input->numbers.data()
+        input->numbers
       );
       break;
     }
@@ -238,7 +238,7 @@ void dispatch(
       context.master.tx_data(
         input->group,
         input->device,
-        input->numbers.data()
+        input->numbers
       );
       break;
     }
@@ -252,7 +252,7 @@ void dispatch(
       context.master.tx_data2(
         input->group,
         input->device,
-        input->numbers.data()
+        input->numbers
       );
       break;
     }

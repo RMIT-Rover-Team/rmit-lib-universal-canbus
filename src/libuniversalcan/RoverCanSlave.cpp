@@ -104,7 +104,7 @@ int RoverCanSlave::br_int8(
     uint8_t group_id,
     uint8_t device_id,
     const int8_t data[8]
-) {
+) const {
     if (can == nullptr || data == nullptr) {
         return 0;
     }
@@ -117,10 +117,10 @@ int RoverCanSlave::br_int8(
 }
 
 int RoverCanSlave::br_int16(
-uint8_t group_id,
+    uint8_t group_id,
     uint8_t device_id,
     const int16_t data[4]
-) {
+) const {
     if (can == nullptr || data == nullptr) {
         return 0;
     }
@@ -136,7 +136,7 @@ int RoverCanSlave::br_float(
     uint8_t group_id,
     uint8_t device_id,
     const float data[2]
-) {
+) const {
     if (can == nullptr || data == nullptr) {
         return 0;
     }
@@ -152,7 +152,7 @@ int RoverCanSlave::br_data(
     uint8_t group_id,
     uint8_t device_id,
     const uint8_t data[8]
-) {
+) const {
     if (can == nullptr || data == nullptr) {
         return 0;
     }
@@ -168,7 +168,7 @@ int RoverCanSlave::br_data2(
     uint8_t group_id,
     uint8_t device_id,
     const uint8_t data[8]
-) {
+) const {
     if (can == nullptr || data == nullptr) {
         return 0;
     }
@@ -181,7 +181,7 @@ int RoverCanSlave::br_data2(
 }
 
 void RoverCanSlave::handle_simple_call() {}
-void RoverCanSlave::handle_tx_int8_call(uint8_t, int8_t[8]) {}
-void RoverCanSlave::handle_tx_int16_call(uint8_t, int16_t[4]) {}
-void RoverCanSlave::handle_tx_float_call(uint8_t, float[2]) {}
-void RoverCanSlave::handle_tx_data_call(uint8_t, uint8_t[8]) {}
+void RoverCanSlave::handle_tx_int8_call(uint8_t, const int8_t[8]) {}
+void RoverCanSlave::handle_tx_int16_call(uint8_t, const int16_t[4]) {}
+void RoverCanSlave::handle_tx_float_call(uint8_t, const float[2]) {}
+void RoverCanSlave::handle_tx_data_call(uint8_t, const uint8_t[8]) {}

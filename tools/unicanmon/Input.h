@@ -11,7 +11,7 @@
 namespace unicanmon::input {
 struct DispatchContext {
   ftxui::App& app;
-  RoverCanMaster& master;
+  const RoverCanMaster& master;
   const AppConfig& config;
   std::vector<std::string>& output_lines;
 };
