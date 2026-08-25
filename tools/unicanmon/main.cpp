@@ -18,13 +18,13 @@
 using namespace ftxui;
 
 int main(int argc, char** argv) {
-  if (argc != 2) {
-    std::cerr << "Usage: " << argv[0] << " <can interface>\n";
+  if (argc != 3) {
+    std::cerr << "Usage: " << argv[0] << " <can interface> <config>\n";
     return 1;
   }
 
   AppState state;
-  AppConfig config(argv[1]);
+  AppConfig config(argv[2]);
   WrappedCANBus can(argv[1]);
   RoverCanMaster master(can);
 

@@ -10,9 +10,7 @@
 
 using namespace CanUtils;
 
-RoverCanMaster::RoverCanMaster(GenericCan& my_can)
-  : can(my_can){
-}
+RoverCanMaster::RoverCanMaster(GenericCan& my_can) : can(my_can) {}
 
 void RoverCanMaster::ping(uint8_t group, uint8_t device) const {
   // printf("Ping\n");

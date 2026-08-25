@@ -6,12 +6,20 @@
 
 #include "toml++/toml.hpp"  // IWYU pragma: keep
 
+namespace {
+
+std::filesystem::path resolve_config_path(std::string_view config_name) {
+  std::filesystem::path filename{config_name};
+  filename.replace_extension(".toml");
+  return std::filesystem::path{UNICANMON_CONFIG_DIR} / filename;
+}
+
+}  // namespace
+
 AppConfig::AppConfig(std::string_view config_name) :
-  help(load_help_config(
-    std::filesystem::path(UNICANMON_CONFIG_DIR) / config_name)),
-  aliases(load_alias_config(
-    std::filesystem::path(UNICANMON_CONFIG_DIR) / config_name))
-  {};
+  help(load_help_config(resolve_config_path(config_name))),
+  aliases(load_alias_config(resolve_config_path(config_name)))
+{}
 
 template<typename T>
 T required_param(
