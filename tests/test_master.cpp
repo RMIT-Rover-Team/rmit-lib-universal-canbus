@@ -5,8 +5,9 @@
 #include "CanTypes.h"
 #include "CanProtocol.h"
 
+#include <cstring>
+
 using ::testing::_;
-using ::testing::ElementsAre;
 
 class MockCanWrapper : public WrappedCANBus {
 public:
@@ -36,12 +37,12 @@ protected:
     system("sudo ip link add dev vcan0 type vcan");
     system("sudo ip link set up vcan0");
   }
-  
+
   static void TearDownTestSuite() {
     int ret = system("sudo ip link delete vcan0 2>/dev/null");
     (void)ret;
   }
-  
+
   void SetUp() override {
     master = new RoverCanMaster(mock_can);
   }
@@ -119,11 +120,11 @@ TEST_F(RoverCanMasterTest, TxInt16SendsCorrectPayloadData) {
     .WillOnce([&](uint32_t header, const char *data, uint8_t length) {
       int16_t received_numbers[4];
       std::memcpy(received_numbers, data, 8);
-      
+
       for(int i = 0; i < 4; ++i) {
           EXPECT_EQ(received_numbers[i], test_numbers[i]);
       }
-      return 0; 
+      return 0;
     });
 
   master->tx_int16(group, device, test_numbers);
@@ -143,7 +144,7 @@ TEST_F(RoverCanMasterTest, TxFloatSendsCorrectPayloadData) {
     .WillOnce([&](uint32_t header, const char *data, uint8_t length) {
       float received_floats[2];
       std::memcpy(received_floats, data, 8);
-      
+
       EXPECT_FLOAT_EQ(received_floats[0], test_numbers[0]);
       EXPECT_FLOAT_EQ(received_floats[1], test_numbers[1]);
       return 0;
@@ -168,7 +169,7 @@ TEST_F(RoverCanMasterTest, TxDataSendsCorrectPayloadData)
       for(int i = 0; i < 8; ++i) {
           EXPECT_EQ((uint8_t)data[i], test_data[i]);
       }
-      return 0; 
+      return 0;
     });
 
   master->tx_data(group, device, test_data);
@@ -204,7 +205,7 @@ TEST_F(RoverCanMasterTest, ConfigureSocketHardwareFiltersAndRead)
     .WillOnce(::testing::Return(transmit_msg))
     .WillOnce(::testing::Return(broadcast_msg));
 
-  
+
   master->handle_br_int8 = +[](uint8_t group, uint8_t device, int8_t data[8]) {
       EXPECT_EQ(group, 2);
       EXPECT_EQ(device, 2);
@@ -212,9 +213,9 @@ TEST_F(RoverCanMasterTest, ConfigureSocketHardwareFiltersAndRead)
   };
 
   master->start_listen_thread();
-  
+
   std::this_thread::sleep_for(std::chrono::milliseconds(10));
-  
+
   master->stop_listen_thread();
 
 }

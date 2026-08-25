@@ -1,23 +1,12 @@
-// to do
-// change naming of some variables
-// make test cases
-// fill out all identifier ids
-// add validation?
-// fix reads to actually work properly instead of just reading every output.
-
 #include "RoverCanMaster.h"
-#include "GenericCan.h"
 #include "CommandUtils.h"
 #include "CanTypes.h"
 #include "CanProtocol.h"
 #include "CanUtils.h"
 
-// ping
-// estop
-// txint8
-// txint16
-// txfloat
-// txdata
+#include <cstring>
+#include <iostream>
+#include <span>
 
 using namespace CanUtils;
 
@@ -25,7 +14,7 @@ RoverCanMaster::RoverCanMaster(GenericCan& my_can)
   : can(my_can){
 }
 
-void RoverCanMaster::ping(uint8_t group, uint8_t device) {
+void RoverCanMaster::ping(const uint8_t group, const uint8_t device) const {
   // printf("Ping\n");
   Command myCommand;
 
@@ -34,16 +23,16 @@ void RoverCanMaster::ping(uint8_t group, uint8_t device) {
   can.writeMSG(canbus_header, 0, 0);
 }
 
-void RoverCanMaster::estop(uint8_t group, uint8_t device) {
+void RoverCanMaster::estop(const uint8_t group, const uint8_t device) const {
   // printf("Estop\n");
   Command myCommand;
 
   // WRITE MSG
   uint16_t canbus_header = generate_can_id(group, device, CommandID::EStop);
   can.writeMSG(canbus_header, 0, 0);
-}   
+}
 
-void RoverCanMaster::tx_int8(uint8_t group, uint8_t device, int8_t numbers[8]) {
+void RoverCanMaster::tx_int8(const uint8_t group, const uint8_t device, std::span<const int8_t, 8> numbers) const{
   // printf("Tx_int8");
   Command myCommand;
 
@@ -56,7 +45,7 @@ void RoverCanMaster::tx_int8(uint8_t group, uint8_t device, int8_t numbers[8]) {
   can.writeMSG(canbus_header, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 }
 
-void RoverCanMaster::tx_int16(uint8_t group, uint8_t device, int16_t numbers[4]) {
+void RoverCanMaster::tx_int16(const uint8_t group, const uint8_t device, std::span<const int16_t, 4> numbers) const {
   // printf("Tx_int16");
   Command myCommand;
 
@@ -69,7 +58,7 @@ void RoverCanMaster::tx_int16(uint8_t group, uint8_t device, int16_t numbers[4])
   can.writeMSG(canbus_header, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 }
 
-void RoverCanMaster::tx_float(uint8_t group, uint8_t device, float numbers[2]) {
+void RoverCanMaster::tx_float(const uint8_t group, const uint8_t device, std::span<const float, 2> numbers) const {
   // printf("Tx_float");
   Command myCommand;
 
@@ -82,10 +71,10 @@ void RoverCanMaster::tx_float(uint8_t group, uint8_t device, float numbers[2]) {
   can.writeMSG(canbus_header, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 }
 
-void RoverCanMaster::tx_data(uint8_t group, uint8_t device, uint8_t data[8]) {
+void RoverCanMaster::tx_data(const uint8_t group, const uint8_t device, std::span<const uint8_t, 8> data) const {
   // printf("Tx_data");
   Command myCommand;
-  
+
   uint16_t canbus_header = generate_can_id(group, device, CommandID::TxData);
 
   for (size_t i = 0; i < 8; i++) {
@@ -95,10 +84,10 @@ void RoverCanMaster::tx_data(uint8_t group, uint8_t device, uint8_t data[8]) {
   can.writeMSG(canbus_header, (char*)myCommand.getBuffer(), myCommand.getBufferLength());
 }
 
-void RoverCanMaster::tx_data2(uint8_t group, uint8_t device, uint8_t data[8]) {
+void RoverCanMaster::tx_data2(const uint8_t group, const uint8_t device, std::span<const uint8_t, 8> data) const {
   // printf("Tx_data");
   Command myCommand;
-  
+
   uint16_t canbus_header = generate_can_id(group, device, CommandID::TxData2);
 
   for (size_t i = 0; i < 8; i++) {
@@ -136,9 +125,9 @@ void RoverCanMaster::listen_thread() {
       int device_id = (message.can_id &
                         HeaderMask::DeviceMask) >>
                         HeaderLayout::CmdIdSize;
-      int cmd_id    = (message.can_id & 
+      int cmd_id    = (message.can_id &
                         HeaderMask::CmdMask);
-    
+
       switch(cmd_id) {
         case CommandID::Ping: {
           (*handle_ping)(group_id, device_id);

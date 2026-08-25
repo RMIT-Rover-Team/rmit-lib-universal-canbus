@@ -9,7 +9,7 @@ struct ReceivedState {
 };
 
 enum ExcavatorCommands {
-    
+
 }
 
 void printHelp(){
@@ -64,7 +64,7 @@ int main(int argc, char** argv){
 
         std::cout << "Enter Target (in decimal): ";
         std::cin >> target;
-        
+
 
         if (command == "p"){
             printf(" -> Ping First!\n");
@@ -74,7 +74,7 @@ int main(int argc, char** argv){
             printf(" -> Test ESTOP\n");
             myMaster.EStop(target);
         }
-       
+
         else {
             //These commands need motor ID as well
             std::cout << "Enter Motor ID: ";
@@ -115,10 +115,10 @@ int main(int argc, char** argv){
                     myMaster.SetMotorSpeed(target, motorID, value);
                 }
             }
-            
-            
+
+
         }
-        
+
     }
 
 }

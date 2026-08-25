@@ -4,7 +4,14 @@
 #include <string_view>
 #include <utility>
 
-#include "toml++/toml.hpp"
+#include "toml++/toml.hpp"  // IWYU pragma: keep
+
+AppConfig::AppConfig(const std::string_view config_name) :
+  help(load_help_config(
+    std::filesystem::path(UNICANMON_CONFIG_DIR) / config_name)),
+  aliases(load_alias_config(
+    std::filesystem::path(UNICANMON_CONFIG_DIR) / config_name))
+  {};
 
 template<typename T>
 T required_param(
@@ -15,7 +22,7 @@ T required_param(
   const auto value = table[field].value<T>();
   if (!value) {
     throw std::runtime_error(
-      path.string() + ": field '" + std::string(field) + "' must be correct type" 
+      path.string() + ": field '" + std::string(field) + "' must be correct type"
     );
   }
   return *value;
@@ -88,7 +95,7 @@ AliasConfig load_alias_config(const std::filesystem::path& path) {
       required_param<std::string>(*alias, "expands_to", path),
     });
   }
-  
+
   return alias_config;
 }
 

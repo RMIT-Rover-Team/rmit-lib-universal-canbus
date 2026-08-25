@@ -1,4 +1,9 @@
-#include "ftxui/component/app.hpp"
+#pragma once
+#include <string>
+#include <vector>
+
+#include "ftxui/screen/box.hpp"
+
 
 struct AppState {
   std::vector<std::string> output_lines = {

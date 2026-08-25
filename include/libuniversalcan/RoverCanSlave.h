@@ -1,9 +1,5 @@
 #pragma once
 #include <stdint.h>
-
-#include "CanTypes.h"
-#include "CanUtils.h"
-#include "CanProtocol.h"
 #include "GenericCan.h"
 
 class RoverCanSlave {
@@ -13,7 +9,7 @@ public:
   void listen();
   void noBlockListenTick();
 
-  // Function pointers for command handlers   
+  // Function pointers for command handlers
   void (*handle_ping)() = &RoverCanSlave::handle_simple_call;
   void (*handle_estop)() = &RoverCanSlave::handle_simple_call;
   void (*handle_tx_int8)(uint8_t device_id, int8_t nums[8]) = &RoverCanSlave::handle_tx_int8_call;

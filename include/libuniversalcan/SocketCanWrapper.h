@@ -1,8 +1,6 @@
 #pragma once
 
-#include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include <unistd.h>
 #include <stdint.h>
 #include <deque>
@@ -22,7 +20,7 @@
 
 class WrappedCANBus: public GenericCan {
     private:
-        int s, i; 
+        int s, i;
 
         struct sockaddr_can addr;
         struct ifreq ifr;
@@ -39,7 +37,7 @@ class WrappedCANBus: public GenericCan {
             std::size_t count
         );
         void setup_canbus(const char* interface_name);
-        
+
         CANFrame readMSG() override;
         CANFrame readMSGFrom(uint32_t Id, uint32_t Mask) override;
         CANFrame readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms) override;
@@ -52,7 +50,7 @@ class WrappedCANBus: public GenericCan {
         bool availableFrom(uint32_t Id, uint32_t Mask) override;
 
         void disableLoopback();
-        
+
         bool set_socket_filter(
             const uint32_t can_ids[],
             const uint32_t can_masks[],

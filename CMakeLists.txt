@@ -16,7 +16,7 @@ add_library(universalcan
 
 add_library(UniversalCAN::universalcan ALIAS universalcan)
 
-target_compile_features(universalcan PUBLIC cxx_std_17)
+target_compile_features(universalcan PUBLIC cxx_std_23)
 target_compile_options(universalcan PRIVATE -Wall -Wextra -Wpedantic)
 target_include_directories(universalcan
     PUBLIC
@@ -29,10 +29,16 @@ target_link_libraries(universalcan PRIVATE
 
 option(UNIVERSALCAN_BUILD_UNICANMON
     "Build the UniCanMon terminal application" ON)
+option(UNIVERSALCAN_BUILD_PYROVER
+    "Build the pyRover Python extension module" OFF)
 
 if(UNIVERSALCAN_BUILD_UNICANMON)
     add_subdirectory(tools/unicanmon)
 endif()
+
+# if(UNIVERSALCAN_BUILD_PYROVER)
+#     add_subdirectory(tools/pyrover)
+# endif()
 
 if(BUILD_TESTING)
     FetchContent_Declare(

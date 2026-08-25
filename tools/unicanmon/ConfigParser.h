@@ -1,10 +1,8 @@
 #pragma once
 
 #include <filesystem>
-#include <optional>
 #include <string>
 #include <vector>
-#include "CanTypes.h"
 
 struct HelpCommand {
   std::string invocation;
@@ -29,6 +27,12 @@ struct AliasConfig {
   std::vector<AliasCommand> aliases;
 };
 
+struct AppConfig {
+  const HelpConfig help;
+  const AliasConfig aliases;
+
+  AppConfig(const std::string_view config_name);
+};
 HelpConfig load_help_config(const std::filesystem::path& path);
 AliasConfig load_alias_config(const std::filesystem::path& path);
 

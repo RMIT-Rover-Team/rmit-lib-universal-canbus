@@ -1,4 +1,7 @@
 #include "RoverCanSlave.h"
+#include "CanTypes.h"
+#include "CanUtils.h"
+#include "CanProtocol.h"
 
 #ifdef __AVR__
 #include <string.h>

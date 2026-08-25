@@ -1,4 +1,5 @@
 #include "Input.h"
+#include "ConfigParser.h"
 
 #include <array>
 #include <cctype>
@@ -69,10 +70,10 @@ template <typename T> std::optional<T> parse_input(const std::string& text) {
 
   try {
     std::size_t parsed = 0;
-    
+
     if constexpr (std::is_floating_point_v<T>) {
       long double value = std::stold(text, &parsed);
-    
+
       if (parsed != text.size() ||
           value < std::numeric_limits<T>::lowest() ||
           value > std::numeric_limits<T>::max()) {
@@ -96,89 +97,44 @@ template <typename T> std::optional<T> parse_input(const std::string& text) {
   }
 }
 
-
-template <typename T> std::optional<CANPacket<T>> parse_tx_input(const std::vector<std::string>& tokens, std::vector<std::string>& output_lines) {
+template <typename T> std::optional<CANPacket<T>> parse_tx_input(const std::span<std::string>& tokens, std::vector<std::string>& output_lines) {
   static_assert(std::is_arithmetic_v<T>);
   static_assert(8 % sizeof(T) == 0);
 
-  CANPacket<T> result;
+  constexpr std::size_t max_values = 8 / sizeof(T);
 
-  if (tokens.size() < 4 ||
-      tokens.size() > (result.numbers.size() + 3)) {  // array size for can
-      switch (parse_input_command(tokens[0])) {
-        case InputCommand::TxInt8: {
-          output_lines.push_back(
-            "Usage: txint8 <group> <device> <" + std::to_string(result.numbers.size()) + " values>"
-          );
-          break;
-        }
-        case InputCommand::TxInt16: {
-          output_lines.push_back(
-            "Usage: txint16 <group> <device> <" + std::to_string(result.numbers.size()) + " values>"
-          );
-          break;
-        }
-        case InputCommand::TxFloat: {
-          output_lines.push_back(
-            "Usage: txfloat <group> <device> <" + std::to_string(result.numbers.size()) + " values>"
-          );
-          break;
-        }
-        case InputCommand::TxData: {
-          output_lines.push_back(
-            "Usage: txdata <group> <device> <" + std::to_string(result.numbers.size()) + " values>"
-          );
-          break;
-        }
-        case InputCommand::TxData2: {
-          output_lines.push_back(
-            "Usage: txdata2 <group> <device> <" + std::to_string(result.numbers.size()) + " values>"
-          );
-          break;
-        }
-        default: {
-          output_lines.push_back(
-            "I need to refactor this..."
-          );
-        }
-      }
-    
-    
-    return std::nullopt;;
+  if (tokens.size() < 4 || tokens.size() > max_values + 3) {
+    return std::nullopt;
   }
 
   const auto group = parse_input<uint8_t>(tokens[1]);
   const auto device = parse_input<uint8_t>(tokens[2]);
 
   if (!group || !device || *group > 3 || *device > 31) {
-    output_lines.push_back("Invalid group or device");
     return std::nullopt;
   }
 
-  result.group = *group;
-  result.device = *device;
-  for (std::size_t i = 3; i <tokens.size(); ++i) {
-    const auto number = parse_input<T>(tokens[i]);
+  CANPacket<T> packet{
+    .group = *group,
+    .device = *device,
+  };
 
-    if (!number) {
-      output_lines.push_back("Invalid value");
+  for (std::size_t i = 3; i < tokens.size(); ++i) {
+    const auto value = parse_input<T>(tokens[i]);
+
+    if (!value) {
       return std::nullopt;
     }
 
-    result.numbers[i - 3] = *number;
+    packet.numbers[i - 3] = *value;
   }
-  return result;
+  return packet;
 }
 
 }  // namespace
 
 void dispatch(
-  ftxui::App& app,
-  RoverCanMaster& master,
-  const std::string& command,
-  const HelpConfig& help_config,
-  const AliasConfig& alias_config,
-  std::vector<std::string>& output_lines
+  unicanmon::input::DispatchContext context, std::string command
 ) {
   std::istringstream iss(command);
   std::vector<std::string> tokens;
@@ -188,18 +144,18 @@ void dispatch(
   }
 
   if (tokens.empty()) {
-    output_lines.push_back("No command entered");
+    context.output_lines.push_back("No command entered");
     return;
   }
 
-  if (const auto expansion = parse_alias(alias_config, tokens.front())) {
+  if (const auto expansion = parse_alias(context.config.aliases, tokens.front())) {
     std::istringstream alias_stream(*expansion);
     std::vector<std::string> alias_tokens;
 
     while (alias_stream >> token) {
       alias_tokens.push_back(token);
     }
-    
+
     tokens.erase(tokens.begin());
     tokens.insert(
       tokens.begin(),
@@ -211,30 +167,30 @@ void dispatch(
 
   switch (parse_input_command(tokens[0])) {
     case InputCommand::Quit: {
-      app.Exit();
+      context.app.Exit();
       break;
     }
     case InputCommand::Help: {
-      append_help(help_config, output_lines);
+      append_help(context.config.help, context.output_lines);
       break;
     }
     case InputCommand::Clear: {
-      output_lines.clear();
+      context.output_lines.clear();
       break;
     }
     case InputCommand::Ping: {
-      output_lines.push_back("Ping not implemented yet");
+      context.output_lines.push_back("Ping not implemented yet");
       break;
     }
     case InputCommand::TxInt8: {
-      auto input = parse_tx_input<int8_t>(tokens, output_lines);
+      auto input = parse_tx_input<int8_t>(tokens, context.output_lines);
 
       if (!input) {
-        output_lines.push_back("Invalid txint8 arguments");
+        context.output_lines.push_back("Invalid txint8 arguments");
         return;
       }
 
-      master.tx_int8(
+      context.master.tx_int8(
         input->group,
         input->device,
         input->numbers.data()
@@ -242,29 +198,29 @@ void dispatch(
       break;
     }
     case InputCommand::TxInt16: {
-      auto input = parse_tx_input<int16_t>(tokens, output_lines);
+      auto input = parse_tx_input<int16_t>(tokens, context.output_lines);
 
       if (!input) {
-        output_lines.push_back("Invalid txint16 arguments");
+        context.output_lines.push_back("Invalid txint16 arguments");
         return;
       }
 
-      master.tx_int16(
+      context.master.tx_int16(
         input->group,
         input->device,
         input->numbers.data()
       );
       break;
-    }    
+    }
     case InputCommand::TxFloat: {
-      auto input = parse_tx_input<float>(tokens, output_lines);
+      auto input = parse_tx_input<float>(tokens, context.output_lines);
 
       if (!input) {
-        output_lines.push_back("Invalid txfloat arguments");
+        context.output_lines.push_back("Invalid txfloat arguments");
         return;
       }
 
-      master.tx_float(
+      context.master.tx_float(
         input->group,
         input->device,
         input->numbers.data()
@@ -272,14 +228,14 @@ void dispatch(
       break;
     }
     case InputCommand::TxData: {
-      auto input = parse_tx_input<uint8_t>(tokens, output_lines);
+      auto input = parse_tx_input<uint8_t>(tokens, context.output_lines);
 
       if (!input) {
-        output_lines.push_back("Invalid txdata arguments");
+        context.output_lines.push_back("Invalid txdata arguments");
         return;
       }
 
-      master.tx_data(
+      context.master.tx_data(
         input->group,
         input->device,
         input->numbers.data()
@@ -287,13 +243,13 @@ void dispatch(
       break;
     }
     case InputCommand::TxData2: {
-      auto input = parse_tx_input<uint8_t>(tokens, output_lines);
+      auto input = parse_tx_input<uint8_t>(tokens, context.output_lines);
 
       if (!input) {
-        output_lines.push_back("Invalid txdata2 arguments");
+        context.output_lines.push_back("Invalid txdata2 arguments");
         return;
       }
-      master.tx_data2(
+      context.master.tx_data2(
         input->group,
         input->device,
         input->numbers.data()
@@ -301,10 +257,11 @@ void dispatch(
       break;
     }
     default: {
-      output_lines.push_back("Invalid Command! (hint: h for available commands)");
+      context.output_lines.push_back("Invalid Command! (hint: h for available commands)");
       break;
     }
   }
+
 }
 
 }  // namespace unicanmon::input

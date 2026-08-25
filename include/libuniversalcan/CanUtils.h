@@ -6,9 +6,9 @@ namespace CanUtils {
 
 // can_id
 [[nodiscard]] constexpr uint16_t generate_can_id(
-    uint8_t group_id,
-    uint8_t device_id,
-    uint8_t command_id
+    const uint8_t group_id,
+    const uint8_t device_id,
+    const uint8_t command_id
 ) noexcept {
     return static_cast<uint16_t>(
         ((group_id & 0x03) << 9u) |

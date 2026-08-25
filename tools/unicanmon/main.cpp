@@ -1,14 +1,6 @@
 #include <algorithm>
-#include <cstring>
 #include <iostream>
-#include <iomanip>
-#include <limits>
-#include <optional>
-#include <sstream>
 #include <string>
-#include <type_traits>
-#include <vector>
-#include <array>
 
 #include "ftxui/component/app.hpp"
 #include "ftxui/component/component.hpp"
@@ -19,8 +11,6 @@
 #include "RoverCanMaster.h"
 #include "SocketCanWrapper.h"
 #include "ConfigParser.h"
-#include "CanTypes.h"
-#include "CanUtils.h"
 #include "Input.h"
 #include "Output.h"
 #include "AppState.h"
@@ -34,27 +24,12 @@ int main(int argc, char** argv) {
   }
 
   AppState state;
-  HelpConfig help_config;
-  AliasConfig alias_config;
-  try {
-    help_config = load_help_config(
-      std::filesystem::path(UNICANMON_CONFIG_DIR) / "excavator.toml"
-    );
-    alias_config = load_alias_config(
-      std::filesystem::path(UNICANMON_CONFIG_DIR) / "excavator.toml"
-    );
-  } catch (const std::exception& exception) {
-    std::cerr << "Failed to load config: " << exception.what() << '\n';
-    return 1;
-  }
-
-
-
+  AppConfig config(argv[1]);
   WrappedCANBus can(argv[1]);
   RoverCanMaster master(can);
 
 
-  append_help(help_config, state.output_lines);
+  append_help(config.help, state.output_lines);
   auto app = App::Fullscreen();
   auto command_input = Input(&state.command, "Type a command and press Enter");
   auto interactive_input = CatchEvent(command_input, [&](Event event) {
@@ -95,7 +70,12 @@ int main(int argc, char** argv) {
     }
 
     state.output_lines.push_back("> " + state.command);
-    unicanmon::input::dispatch(app, master, state.command, help_config, alias_config, state.output_lines);
+    unicanmon::input::dispatch(unicanmon::input::DispatchContext{
+      .app = app,
+      .master = master,
+      .config = config,
+      .output_lines = state.output_lines
+    }, state.command);
     state.output_scroll = 1.0F;
 
     state.command.clear();
@@ -105,7 +85,7 @@ int main(int argc, char** argv) {
   auto renderer = Renderer(interactive_input, [&] {
     Elements output_elements = {
       hbox({
-        text(help_config.device_name + " " + help_config.version) |
+        text(config.help.device_name + " " + config.help.version) |
           color(Color::BlueLight),
       }),
       hbox({
@@ -115,7 +95,7 @@ int main(int argc, char** argv) {
     };
     output_elements.reserve(state.output_lines.size() + 1);
     for (const auto& line : state.output_lines) {
-      if (line == help_config.device_name + " commands:") {
+      if (line == config.help.device_name + " commands:") {
         output_elements.push_back(text(line) | bold | color(Color::LightCoral));
       } else if (line == "General commands:") {
         output_elements.push_back(text(line) | bold | color(Color::LightCoral));

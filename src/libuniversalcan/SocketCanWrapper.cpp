@@ -1,10 +1,12 @@
 #include "SocketCanWrapper.h"
+#include <cerrno>
 #include <stdint.h>
 #include <fcntl.h>
+#include <string.h>
+#include <stdio.h>
 #include <chrono>
-#include <thread>
-#include <iostream>
 #include <vector>
+
 
 WrappedCANBus::WrappedCANBus(const char* interface_name){
   setup_canbus(interface_name);
@@ -28,7 +30,7 @@ WrappedCANBus::~WrappedCANBus(){
 CANFrame WrappedCANBus::readFromSocket() {
   CANFrame temp_frame;
 
-  struct can_frame rawFrame;
+  can_frame rawFrame;
   int nbytes = read(s, &rawFrame, sizeof(can_frame));
 
   //printf("RIN << ");dumpBuffer(rawFrame.data, rawFrame.can_dlc);
@@ -37,7 +39,7 @@ CANFrame WrappedCANBus::readFromSocket() {
     perror("Socket Read Error");
     return {}; // Return empty frame on error
   }
-  if (nbytes < sizeof(CANFrame)) {
+  if (static_cast<size_t>(nbytes) < sizeof(CANFrame)) {
       fprintf(stderr, "Incomplete CAN frame read from socket\n");
       return {};
   }
@@ -65,7 +67,7 @@ CANFrame WrappedCANBus::readMSG() {
 }
 
 int WrappedCANBus::writeMSG(uint32_t id, const char* data, uint8_t length) {
-  struct can_frame local_frame;
+  can_frame local_frame;
   local_frame.can_id = id;
   local_frame.can_dlc = (length > 8) ? 8: length; //We only support 8 byte packets
 
@@ -93,7 +95,7 @@ CANFrame WrappedCANBus::readMSGFrom(uint32_t id, uint32_t mask) {
       printf("Bad CAN Packet\n");
       //return {};
     }
-    
+
     if ((new_frame.can_id & mask) == (id & mask)) {
       return new_frame;
     } else {
@@ -169,11 +171,11 @@ bool WrappedCANBus::availableFrom(uint32_t Id, uint32_t Mask)
 
   // Read all available full frames
   while (available()) {
-    struct can_frame f;
+    can_frame f;
     CANFrame temp_frame;
-    ssize_t n = recv(s, &f, sizeof(struct can_frame), MSG_DONTWAIT);
+    ssize_t n = recv(s, &f, sizeof(can_frame), MSG_DONTWAIT);
 
-    if (n == sizeof(struct can_frame)) {
+    if (n == sizeof(can_frame)) {
       temp_frame.can_id &= 0xFFF;
 
       //Convert to CANFrame

@@ -2,6 +2,8 @@
 #include "SocketCanWrapper.h"
 #include <linux/can.h>
 #include <linux/can/raw.h>
+#include <cstddef>
+#include <cstring>
 #include <cstdlib>
 
 // sudo modprobe vcan
@@ -18,7 +20,7 @@ protected:
     system("sudo ip link add dev vcan0 type vcan");
     system("sudo ip link set up vcan0");
   }
-  
+
   static void TearDownTestSuite() {
     int ret = system("sudo ip link delete vcan0 2>/dev/null");
     (void)ret;
@@ -44,7 +46,7 @@ protected:
     memset(&addr, 0, sizeof(addr));
     addr.can_family = AF_CAN;
     addr.can_ifindex = ifr.ifr_ifindex;
-    
+
     if (bind(test_socket, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
       perror("Bind Socket");
       throw 1;
@@ -65,24 +67,27 @@ protected:
   /// @param group The group of devices to send the CAN Bus message to
   /// @param device The device to send the CAN Bus message to
   /// @param command The command to send
-  /// @return 
+  /// @return
   uint32_t generate_header(uint8_t group, uint8_t device, uint8_t command) {
     uint16_t header = 0;
-    
+
     header |= (group & 0x3) << 9;
     header |= (device & 0x1f) << 4;
     header |= (command & 0xf);
-    
+
     return header;
   }
 
-  can_frame generate_frame(uint32_t id, const char* data) {
-    struct can_frame frame;
-    frame.can_id = id;
-    frame.can_dlc = (sizeof(data) > 8) ? 8: sizeof(data);
+  can_frame generate_frame(uint32_t id, const char* data, std::size_t length) {
+    can_frame frame;
+    const std::size_t payload_length =
+      length > sizeof(frame.data) ? sizeof(frame.data) : length;
 
-    memset(frame.data, 0, 8);
-    memcpy(frame.data, data, sizeof(data));
+    frame.can_id = id;
+    frame.can_dlc = static_cast<__u8>(payload_length);
+
+    std::memset(frame.data, 0, sizeof(frame.data));
+    std::memcpy(frame.data, data, payload_length);
 
     return frame;
   }
@@ -109,7 +114,7 @@ protected:
 // --- Test Cases ---
 TEST_F(SocketCanWrapperTest, WriteMSGOnce) {
   const int8_t test_numbers[8] = {1, -2, 3, -4, 5, -6, 7, -8};
-  
+
   canbus->writeMSG(0, reinterpret_cast<const char*>(test_numbers), 8);
 
   struct can_frame frame;
@@ -125,26 +130,28 @@ TEST_F(SocketCanWrapperTest, ReadMSGOnce) {
   const int group = 2, device = 31, command = 5;
   const uint32_t id = generate_header(group, device, command);
 
-  struct can_frame frame = generate_frame(id, reinterpret_cast<const char*>(test_numbers));
+  struct can_frame frame = generate_frame(
+    id, reinterpret_cast<const char*>(test_numbers), sizeof(test_numbers));
 
   write(test_socket, &frame, sizeof(can_frame));
-  
+
   CANFrame received_frame = canbus->readMSG();
   for(int i = 0; i < 8; ++i) {
     EXPECT_EQ(static_cast<int8_t>(received_frame.data[i]), test_numbers[i]);
   }
 }
 
-// READ MSG TESTS 
+// READ MSG TESTS
 TEST_F(SocketCanWrapperTest, ReadMSGFromOnce) {
   // var initialization
   const int8_t test_numbers[8] = {1, -2, 3, -4, 5, -6, 7, -8};
   const int group = 2, device = 31, command = 5;
   const uint32_t id = generate_header(group, device, command);
 
-  struct can_frame frame = generate_frame(id, reinterpret_cast<const char*>(test_numbers));
+  struct can_frame frame = generate_frame(
+    id, reinterpret_cast<const char*>(test_numbers), sizeof(test_numbers));
   write(test_socket, &frame, sizeof(can_frame));
-  
+
   CANFrame received_frame = canbus->readMSGFrom(id, 0b11111110000);
   for(int i = 0; i < 8; ++i) {
     EXPECT_EQ(static_cast<int8_t>(received_frame.data[i]), test_numbers[i]);
@@ -156,10 +163,11 @@ TEST_F(SocketCanWrapperTest, ReadMSGFromOnceWithGarbage) {
   const int group = 2, device = 31, command = 5;
   const uint32_t id = generate_header(group, device, command);
 
-  struct can_frame frame = generate_frame(id, reinterpret_cast<const char*>(test_numbers));
+  struct can_frame frame = generate_frame(
+    id, reinterpret_cast<const char*>(test_numbers), sizeof(test_numbers));
 
   write(test_socket, &frame, sizeof(can_frame));
-  
+
   CANFrame received_frame = canbus->readMSGFrom(id, 0b11111110000);
   for(int i = 0; i < 8; ++i) {
     EXPECT_EQ(static_cast<int8_t>(received_frame.data[i]), test_numbers[i]);

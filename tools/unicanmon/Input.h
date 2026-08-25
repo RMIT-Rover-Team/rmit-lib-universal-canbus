@@ -9,21 +9,18 @@
 #include "ConfigParser.h"
 
 namespace unicanmon::input {
-
+struct DispatchContext {
+  ftxui::App& app;
+  RoverCanMaster& master;
+  const AppConfig& config;
+  std::vector<std::string>& output_lines;
+};
 /// @brief Dispatches input from TUI to be handled case by case
-/// @param app
-/// @param master
+/// @param DispatchContext
 /// @param command
-/// @param help
-/// @param alias_config
-/// @param output_lines
 void dispatch(
-  ftxui::App& app,
-  RoverCanMaster& master,
-  const std::string& command,
-  const HelpConfig& help,
-  const AliasConfig& alias_config,
-  std::vector<std::string>& output_lines
+  DispatchContext context,
+  std::string command
 );
 
 }  // namespace unicanmon::input

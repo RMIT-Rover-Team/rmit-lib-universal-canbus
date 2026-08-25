@@ -19,7 +19,7 @@ add_executable(unicanmon
   Output.cpp
 )
 
-target_compile_features(unicanmon PRIVATE cxx_std_17)
+target_compile_features(unicanmon PRIVATE cxx_std_23)
 
 target_compile_definitions(unicanmon PRIVATE
   UNICANMON_CONFIG_DIR="${CMAKE_CURRENT_SOURCE_DIR}/config"
