@@ -18,7 +18,7 @@
 #define CAN_REQUEST CAN_RTR_FLAG
 
 
-class WrappedCANBus: public GenericCan {
+class SocketCAN: public GenericCan {
     private:
         int s, i;
 
@@ -29,8 +29,8 @@ class WrappedCANBus: public GenericCan {
 
         CANFrame readFromSocket();
     public:
-        WrappedCANBus(const char* interface_name);
-        WrappedCANBus(
+        SocketCAN(const char* interface_name);
+        SocketCAN(
             const char* interface_name,
             const uint32_t can_ids[],
             const uint32_t can_masks[],
@@ -57,5 +57,5 @@ class WrappedCANBus: public GenericCan {
             std::size_t count
         ) override;
 
-        ~WrappedCANBus();
+        ~SocketCAN();
 };

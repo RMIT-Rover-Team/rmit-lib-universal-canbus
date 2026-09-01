@@ -1,5 +1,5 @@
 #include <gtest/gtest.h>
-#include "SocketCanWrapper.h"
+#include "SocketCAN.h"
 #include <linux/can.h>
 #include <linux/can/raw.h>
 #include <cstddef>
@@ -12,7 +12,7 @@
 
 class SocketCanWrapperTest : public ::testing::Test {
 protected:
-  WrappedCANBus* canbus;
+  SocketCAN* canbus;
   int test_socket;
 
   static void SetUpTestSuite() {
@@ -27,7 +27,7 @@ protected:
   }
 
   void SetUp() override {
-    canbus = new WrappedCANBus("vcan0");
+    canbus = new SocketCAN("vcan0");
 
     if ((test_socket = socket(PF_CAN, SOCK_RAW, CAN_RAW)) < 0) {
       perror("Open Socket");
@@ -93,8 +93,8 @@ protected:
   }
 };
 
-// WrappedCANBus(const char* interfaceName);
-// WrappedCANBus(const char* interfaceName, uint32_t can_ids[8], uint32_t can_masks[8]);
+// SocketCAN(const char* interfaceName);
+// SocketCAN(const char* interfaceName, uint32_t can_ids[8], uint32_t can_masks[8]);
 
 // CANFrame readMSG() override;
 // CANFrame readMSGFrom(uint32_t Id, uint32_t Mask) override;
@@ -133,7 +133,12 @@ TEST_F(SocketCanWrapperTest, ReadMSGOnce) {
   struct can_frame frame = generate_frame(
     id, reinterpret_cast<const char*>(test_numbers), sizeof(test_numbers));
 
-  write(test_socket, &frame, sizeof(can_frame));
+  const ssize_t bytes_written = ::write(test_socket, &frame, sizeof(frame));
+
+  ASSERT_EQ(
+    bytes_written,
+    static_cast<ssize_t>(sizeof(frame))
+  ) << std::strerror(errno);
 
   CANFrame received_frame = canbus->readMSG();
   for(int i = 0; i < 8; ++i) {

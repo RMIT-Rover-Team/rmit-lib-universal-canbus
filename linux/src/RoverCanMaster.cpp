@@ -1,14 +1,11 @@
 #include "RoverCanMaster.h"
 #include "CommandUtils.h"
 #include "CanTypes.h"
-#include "CanProtocol.h"
-#include "CanUtils.h"
+#include "CanId.h"
 
 #include <cstring>
 #include <iostream>
 #include <span>
-
-using namespace CanUtils;
 
 RoverCanMaster::RoverCanMaster(GenericCan& my_can) : can(my_can) {}
 
@@ -17,7 +14,11 @@ void RoverCanMaster::ping(uint8_t group, uint8_t device) const {
   Command myCommand;
 
   // WRITE MSG
-  uint16_t canbus_header = generate_can_id(group, device, CommandID::Ping);
+  uint16_t canbus_header = HeaderUtils::encode(Header {
+    .group_id = group,
+    .device_id = device,
+    .command_id = CommandID::Ping,
+  });
   can.writeMSG(canbus_header, 0, 0);
 }
 
@@ -26,7 +27,11 @@ void RoverCanMaster::estop(uint8_t group, uint8_t device) const {
   Command myCommand;
 
   // WRITE MSG
-  uint16_t canbus_header = generate_can_id(group, device, CommandID::EStop);
+  uint16_t canbus_header = HeaderUtils::encode(Header {
+    .group_id = group,
+    .device_id = device,
+    .command_id = CommandID::EStop,
+  });
   can.writeMSG(canbus_header, 0, 0);
 }
 
@@ -34,8 +39,14 @@ void RoverCanMaster::tx_int8(uint8_t group, uint8_t device, std::span<const int8
   // printf("Tx_int8");
   Command myCommand;
 
-  uint16_t canbus_header = generate_can_id(group, device, CommandID::TxInt8);
+  // generate header
+  uint16_t canbus_header = HeaderUtils::encode(Header {
+    .group_id = group,
+    .device_id = device,
+    .command_id = CommandID::TxInt8,
+  });
 
+  // generate payload
   for (size_t i = 0; i < 8; i++) {
     myCommand.addInt8(numbers[i]);
   }
@@ -51,7 +62,11 @@ void RoverCanMaster::tx_int16(uint8_t group, uint8_t device, std::span<const int
   // printf("Tx_int16");
   Command myCommand;
 
-  uint16_t canbus_header = generate_can_id(group, device, CommandID::TxInt16);
+  uint16_t canbus_header = HeaderUtils::encode(Header {
+    .group_id = group,
+    .device_id = device,
+    .command_id = CommandID::TxInt16,
+  });
 
   for (size_t i = 0; i < 4; i++) {
     myCommand.addInt16(numbers[i]);
@@ -68,7 +83,11 @@ void RoverCanMaster::tx_float(uint8_t group, uint8_t device, std::span<const flo
   // printf("Tx_float");
   Command myCommand;
 
-  uint16_t canbus_header = generate_can_id(group, device, CommandID::TxFloat);
+  uint16_t canbus_header = HeaderUtils::encode(Header {
+    .group_id = group,
+    .device_id = device,
+    .command_id = CommandID::TxFloat,
+  });
 
   for (size_t i = 0; i < 2; i++) {
     myCommand.addFloat(numbers[i]);
@@ -85,7 +104,11 @@ void RoverCanMaster::tx_data(uint8_t group, uint8_t device, std::span<const uint
   // printf("Tx_data");
   Command myCommand;
 
-  uint16_t canbus_header = generate_can_id(group, device, CommandID::TxData);
+  uint16_t canbus_header = HeaderUtils::encode(Header {
+    .group_id = group,
+    .device_id = device,
+    .command_id = CommandID::TxData,
+  });
 
   for (size_t i = 0; i < 8; i++) {
     myCommand.addUInt8(data[i]);
@@ -102,7 +125,11 @@ void RoverCanMaster::tx_data2(uint8_t group, uint8_t device, std::span<const uin
   // printf("Tx_data");
   Command myCommand;
 
-  uint16_t canbus_header = generate_can_id(group, device, CommandID::TxData2);
+  uint16_t canbus_header = HeaderUtils::encode(Header {
+    .group_id = group,
+    .device_id = device,
+    .command_id = CommandID::TxData2,
+  });
 
   for (size_t i = 0; i < 8; i++) {
     myCommand.addUInt8(data[i]);
@@ -178,9 +205,20 @@ void RoverCanMaster::listen_thread() {
           break;
         }
         case CommandID::BrData: {
+          if (message.can_dlc < sizeof(uint8_t) * 8) break;
+
+          uint8_t data[8] = {};
+          std::memcpy(data, message.data, sizeof(data));
+          (*handle_br_data)(group_id, device_id, std::span<const uint8_t, 8>{data});
           break;
         }
         case CommandID::BrData2: {
+          if (message.can_dlc < sizeof(uint8_t) * 8) break;
+
+          uint8_t data[8] = {};
+          std::memcpy(data, message.data, sizeof(data));
+          (*handle_br_data2)(group_id, device_id, std::span<const uint8_t, 8>{data});
+          break;
           break;
         }
       }

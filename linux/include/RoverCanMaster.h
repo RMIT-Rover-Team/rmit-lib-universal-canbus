@@ -7,8 +7,12 @@
 #include <span>
 #include <vector>
 #include <functional>
-
+#include <stdint.h>
 #include "GenericCan.h"
+#include <span>
+
+#pragma once
+
 
 class RoverCanMaster
 {

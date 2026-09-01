@@ -9,7 +9,7 @@
 #include "ftxui/screen/box.hpp"
 
 #include "RoverCanMaster.h"
-#include "SocketCanWrapper.h"
+#include "SocketCAN.h"
 #include "ConfigParser.h"
 #include "Input.h"
 #include "Output.h"
@@ -25,7 +25,7 @@ int main(int argc, char** argv) {
 
   AppState state;
   AppConfig config(argv[2]);
-  WrappedCANBus can(argv[1]);
+  SocketCAN can(argv[1]);
   RoverCanMaster master(can);
 
 

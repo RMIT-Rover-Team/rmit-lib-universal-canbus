@@ -1,4 +1,4 @@
-#include "SocketCanWrapper.h"
+#include "SocketCAN.h"
 #include <cerrno>
 #include <stdint.h>
 #include <fcntl.h>
@@ -8,12 +8,12 @@
 #include <vector>
 
 
-WrappedCANBus::WrappedCANBus(const char* interface_name){
+SocketCAN::SocketCAN(const char* interface_name){
   setup_canbus(interface_name);
 }
 
 
-WrappedCANBus::WrappedCANBus(
+SocketCAN::SocketCAN(
     const char* interface_name,
     const uint32_t can_ids[],
     const uint32_t can_masks[],
@@ -23,11 +23,11 @@ WrappedCANBus::WrappedCANBus(
   set_socket_filter(can_ids, can_masks, count);
 }
 
-WrappedCANBus::~WrappedCANBus(){
+SocketCAN::~SocketCAN(){
   close(s);
 }
 
-CANFrame WrappedCANBus::readFromSocket() {
+CANFrame SocketCAN::readFromSocket() {
   CANFrame temp_frame;
 
   can_frame rawFrame;
@@ -56,7 +56,7 @@ CANFrame WrappedCANBus::readFromSocket() {
   return temp_frame;
 }
 
-CANFrame WrappedCANBus::readMSG() {
+CANFrame SocketCAN::readMSG() {
   if (!user_buffer.empty()) {
     CANFrame frame_from_buffer = user_buffer.front();
     user_buffer.pop_front();
@@ -66,7 +66,7 @@ CANFrame WrappedCANBus::readMSG() {
   return readFromSocket();
 }
 
-int WrappedCANBus::writeMSG(uint32_t id, const char* data, uint8_t length) {
+int SocketCAN::writeMSG(uint32_t id, const char* data, uint8_t length) {
   can_frame local_frame;
   local_frame.can_id = id;
   local_frame.can_dlc = (length > 8) ? 8: length; //We only support 8 byte packets
@@ -79,7 +79,7 @@ int WrappedCANBus::writeMSG(uint32_t id, const char* data, uint8_t length) {
   return write(s, &local_frame, sizeof(can_frame)) != sizeof(can_frame);
 }
 
-CANFrame WrappedCANBus::readMSGFrom(uint32_t id, uint32_t mask) {
+CANFrame SocketCAN::readMSGFrom(uint32_t id, uint32_t mask) {
   for (auto it = user_buffer.begin(); it != user_buffer.end(); ++it) {
     if ((it->can_id & mask) == (id & mask)) {
       CANFrame found_frame = *it;
@@ -104,7 +104,7 @@ CANFrame WrappedCANBus::readMSGFrom(uint32_t id, uint32_t mask) {
   }
 }
 
-CANFrame WrappedCANBus::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms) {
+CANFrame SocketCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms) {
   for (auto it = user_buffer.begin(); it != user_buffer.end(); ++it) {
     if ((it->can_id & Mask) == (Id & Mask)) {
       CANFrame found_frame = *it;
@@ -137,7 +137,7 @@ CANFrame WrappedCANBus::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout
   }
 }
 
-void WrappedCANBus::clearBuffer() {
+void SocketCAN::clearBuffer() {
   user_buffer.clear();
 
   int flags = fcntl(s, F_GETFL, 0);
@@ -147,7 +147,7 @@ void WrappedCANBus::clearBuffer() {
   fcntl(s, F_SETFL, flags);
 }
 
-bool WrappedCANBus::available() {
+bool SocketCAN::available() {
   if (!user_buffer.empty()) {
     return true;
   }
@@ -161,7 +161,7 @@ bool WrappedCANBus::available() {
 }
 
 
-bool WrappedCANBus::availableFrom(uint32_t Id, uint32_t Mask)
+bool SocketCAN::availableFrom(uint32_t Id, uint32_t Mask)
 {
   // Check buffered frames first
   for (const auto& f : user_buffer) {
@@ -202,7 +202,7 @@ bool WrappedCANBus::availableFrom(uint32_t Id, uint32_t Mask)
 }
 
 // helper functions
-void WrappedCANBus::setup_canbus(const char* interface_name) {
+void SocketCAN::setup_canbus(const char* interface_name) {
   if ((s = socket(PF_CAN, SOCK_RAW, CAN_RAW)) < 0) {
 		perror("Open Socket");
 		throw 1;
@@ -227,7 +227,7 @@ void WrappedCANBus::setup_canbus(const char* interface_name) {
 	}
 }
 
-bool WrappedCANBus::set_socket_filter(
+bool SocketCAN::set_socket_filter(
     const uint32_t can_ids[],
     const uint32_t can_masks[],
     std::size_t count

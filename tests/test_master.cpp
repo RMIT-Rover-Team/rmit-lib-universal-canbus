@@ -1,18 +1,18 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
 #include "RoverCanMaster.h"
-#include "SocketCanWrapper.h"
+#include "SocketCAN.h"
 #include "CanTypes.h"
-#include "CanProtocol.h"
+#include "CanId.h"
 
 #include <cstring>
 #include <span>
 
 using ::testing::_;
 
-class MockCanWrapper : public WrappedCANBus {
+class MockCanWrapper : public SocketCAN {
 public:
-  MockCanWrapper() : WrappedCANBus("vcan0") {}
+  MockCanWrapper() : SocketCAN("vcan0") {}
   MOCK_METHOD(int, writeMSG, (uint32_t IdAndFlags, const char *data, uint8_t length), (override));
   MOCK_METHOD(bool, available, (), (override));
   MOCK_METHOD(CANFrame, readMSG, (), (override));
@@ -34,9 +34,9 @@ protected:
   RoverCanMaster *master;
 
   static void SetUpTestSuite() {
-    system("sudo modprobe vcan");
-    system("sudo ip link add dev vcan0 type vcan");
-    system("sudo ip link set up vcan0");
+    if (!system("sudo modprobe vcan")) throw "Could not setup test suite";
+    if (!system("sudo ip link add dev vcan0 type vcan")) throw "Could not set up test suite";
+    if (!system("sudo ip link set up vcan0")) throw "Could not set up test suite";
   }
 
   static void TearDownTestSuite() {

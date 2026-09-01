@@ -8,7 +8,7 @@
 #include <type_traits>
 
 #include "CanTypes.h"
-#include "CanUtils.h"
+#include "CanId.h"
 
 namespace unicanmon::output {
 namespace {
@@ -53,20 +53,14 @@ std::optional<std::string> parse_can_data(
 
 
 std::optional<std::string> parse_br_output(const CANFrame& frame) {
-  uint8_t group_id = 0;
-  uint8_t device_id = 0;
-  uint8_t command_id = 0;
-  CanUtils::parse_can_id(
-    static_cast<uint16_t>(frame.can_id & 0x7FF),
-    &group_id,
-    &device_id,
-    &command_id
+  const Header header = HeaderUtils::decode(
+    static_cast<uint16_t>(frame.can_id & HeaderMask::NoMask)
   );
 
   const char* command_name = nullptr;
   std::optional<std::string> parsed_data;
 
-  switch (static_cast<CommandID>(command_id)) {
+  switch (static_cast<CommandID>(header.command_id)) {
     case CommandID::TxInt8:
       command_name = "TXINT8";
       parsed_data = parse_can_data<int8_t>(frame.data, frame.can_dlc);
@@ -116,8 +110,8 @@ std::optional<std::string> parse_br_output(const CANFrame& frame) {
   }
 
   std::ostringstream output;
-  output << "Group " << static_cast<unsigned>(group_id)
-         << ", Device " << static_cast<unsigned>(device_id)
+  output << "Group " << static_cast<unsigned>(header.group_id)
+         << ", Device " << static_cast<unsigned>(header.device_id)
          << ", " << command_name << ", " << *parsed_data;
   return output.str();
 }

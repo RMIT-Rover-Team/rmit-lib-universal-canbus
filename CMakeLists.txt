@@ -7,24 +7,43 @@ include(FetchContent)
 
 find_package(Threads REQUIRED)
 
-add_library(universalcan
-    include/libuniversalcan/CanUtils.h
-    src/libuniversalcan/CommandUtils.cpp
-    src/libuniversalcan/RoverCanMaster.cpp
-    src/libuniversalcan/SocketCanWrapper.cpp
+add_library(universalcan_core
+    core/src/CommandUtils.cpp
 )
 
+add_library(UniversalCAN::core ALIAS universalcan_core)
+
+target_compile_features(universalcan_core PUBLIC cxx_std_17)
+target_compile_options(universalcan_core PRIVATE -Wall -Wextra -Wpedantic)
+target_include_directories(universalcan_core
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/core/include/universalcan>
+        $<INSTALL_INTERFACE:include/universalcan>
+)
+
+add_library(universalcan
+    linux/src/RoverCanMaster.cpp
+    linux/src/SocketCAN.cpp
+)
+
+add_library(UniversalCAN::linux ALIAS universalcan)
 add_library(UniversalCAN::universalcan ALIAS universalcan)
 
 target_compile_features(universalcan PUBLIC cxx_std_23)
 target_compile_options(universalcan PRIVATE -Wall -Wextra -Wpedantic)
 target_include_directories(universalcan
     PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/libuniversalcan>
-        $<INSTALL_INTERFACE:include/libuniversalcan>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/linux/include>
+        $<INSTALL_INTERFACE:include/universalcan/linux>
 )
-target_link_libraries(universalcan PRIVATE
-    Threads::Threads
+target_link_libraries(universalcan
+    PUBLIC
+        UniversalCAN::core
+        Threads::Threads
+)
+
+set_target_properties(universalcan_core universalcan PROPERTIES
+    POSITION_INDEPENDENT_CODE ON
 )
 
 option(UNIVERSALCAN_BUILD_UNICANMON
@@ -36,9 +55,9 @@ if(UNIVERSALCAN_BUILD_UNICANMON)
     add_subdirectory(tools/unicanmon)
 endif()
 
-# if(UNIVERSALCAN_BUILD_PYROVER)
-#     add_subdirectory(tools/pyrover)
-# endif()
+if(UNIVERSALCAN_BUILD_PYROVER)
+    add_subdirectory(tools/pyrover)
+endif()
 
 if(BUILD_TESTING)
     FetchContent_Declare(
