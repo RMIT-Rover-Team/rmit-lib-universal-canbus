@@ -1,7 +1,7 @@
 #pragma once
 
 #include <stdint.h>
-#include "GenericCan.h"
+#include <universalcan/GenericCan.h>
 
 #define RATCAN_Speed CAN_125KBPS
 #define RATCAN_Datalen CanDataLength //The size of Canbus messages

@@ -1,6 +1,6 @@
 #pragma once
 #include <stdint.h>
-#include "GenericCan.h"
+#include <universalcan/GenericCan.h>
 
 class RoverCanSlave {
 public:

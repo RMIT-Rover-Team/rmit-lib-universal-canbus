@@ -2,8 +2,8 @@
 #include <gmock/gmock.h>
 #include "RoverCanMaster.h"
 #include "SocketCAN.h"
-#include "CanTypes.h"
-#include "CanId.h"
+#include <universalcan/CanTypes.h>
+#include <universalcan/CanId.h>
 
 #include <cstring>
 #include <span>

@@ -8,7 +8,7 @@
 #include <vector>
 #include <functional>
 #include <stdint.h>
-#include "GenericCan.h"
+#include <universalcan/GenericCan.h>
 #include <span>
 
 #pragma once

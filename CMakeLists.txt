@@ -8,7 +8,7 @@ include(FetchContent)
 find_package(Threads REQUIRED)
 
 add_library(universalcan_core
-    core/src/CommandUtils.cpp
+    embedded/src/universalcan/CommandUtils.cpp
 )
 
 add_library(UniversalCAN::core ALIAS universalcan_core)
@@ -17,8 +17,8 @@ target_compile_features(universalcan_core PUBLIC cxx_std_17)
 target_compile_options(universalcan_core PRIVATE -Wall -Wextra -Wpedantic)
 target_include_directories(universalcan_core
     PUBLIC
-        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/core/include/universalcan>
-        $<INSTALL_INTERFACE:include/universalcan>
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/embedded/src>
+        $<INSTALL_INTERFACE:include>
 )
 
 add_library(universalcan

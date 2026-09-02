@@ -1,6 +1,8 @@
 #include <stdint.h>
-#include "EQUCAN.h"
-#include "CANBus-SOLDERED.h"
+#include <string.h>
+
+#include <universalcan/EQUCAN.h>
+#include <CANBus-SOLDERED.h>
 #include <SPI.h>
 
 volatile bool RECV_FLAG = false;
@@ -39,12 +41,12 @@ CANFrame EQUCAN::readMSG(){
         frameQueued = 0;
         return this->myFrame;
     }
-    
-    //Otherwise we wait for a message  
+
+    //Otherwise we wait for a message
     #ifdef RATCAN_USEISR
     while (!RECV_FLAG){
       #ifdef RATCAN_DEBUG
-      //Serial.println("Await msg int"); 
+      //Serial.println("Await msg int");
       #endif
       //delay(100);
     }
@@ -52,7 +54,7 @@ CANFrame EQUCAN::readMSG(){
     #else
     while (CAN_MSGAVAIL != CAN.checkReceive()){
       #ifdef RATCAN_DEBUG
-      //Serial.println("Await msg poll"); 
+      //Serial.println("Await msg poll");
       #endif
       //delay(100);
     }
@@ -80,13 +82,13 @@ CANFrame EQUCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
   CANFrame newFrame;
   uint32_t start = millis();
   uint32_t now;
-  bool done = false; 
+  bool done = false;
   while (true){
     Serial.println("I am stuck here");
     #ifdef RATCAN_USEISR
     while (!RECV_FLAG){
       #ifdef RATCAN_DEBUG
-      //Serial.println("Await msg int"); 
+      //Serial.println("Await msg int");
       #endif
       //delay(100);
     }
@@ -96,20 +98,20 @@ CANFrame EQUCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
       #ifdef RATCAN_DEBUG
       Serial.println("Await msg Poll");
       #endif
-      // This is if no messages are being sent on the bus and we are stuck in this loop 
+      // This is if no messages are being sent on the bus and we are stuck in this loop
       now = millis();
       if (((now - start) > timeout_ms) && (timeout_ms != 0)){
         Serial.println("Timed out");
         newFrame.can_id = 0;
         memset(newFrame.data,0,8);
-        done = true; 
+        done = true;
         break;
       }
     }
     #endif
 
     if(done){
-      break; 
+      break;
     }
 
     //Always call readMsgBuf before getCanId
@@ -133,7 +135,7 @@ CANFrame EQUCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
         Serial.println("Timed out");
         newFrame.can_id = 0;
         memset(newFrame.data,0,8);
-        done = true; 
+        done = true;
         break;
     }
 
@@ -172,7 +174,7 @@ bool EQUCAN::available(){
 bool EQUCAN::availableFrom(uint32_t Id, uint32_t Mask){
   //Otherwise read one into the buffer
   //CANFrame myFFrame;
-  
+
   #ifdef RATCAN_USEISR
   if (RECV_FLAG){
     CAN.readMsgBuf(&(myFrame.can_dlc), myFrame.data);
@@ -184,14 +186,14 @@ bool EQUCAN::availableFrom(uint32_t Id, uint32_t Mask){
       return true;
     }
   }
-  
+
   #else
 
   if (CAN_MSGAVAIL == CAN.checkReceive()){
     CAN.readMsgBuf(&(myFrame.can_dlc), (byte*)myFrame.data);
     myFrame.can_id = CAN.getCanId();
 
-    
+
 
     if ((myFrame.can_id & Mask) == (Id & Mask)){
       //Serial.println("Avail check");
@@ -200,7 +202,7 @@ bool EQUCAN::availableFrom(uint32_t Id, uint32_t Mask){
     }
 
   }
-  
+
   #endif
 
 

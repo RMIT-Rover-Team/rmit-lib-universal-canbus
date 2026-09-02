@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "GenericCan.h"
+#include <universalcan/GenericCan.h>
 
 namespace unicanmon::output {
 

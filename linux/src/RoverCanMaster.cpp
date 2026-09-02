@@ -1,7 +1,7 @@
 #include "RoverCanMaster.h"
-#include "CommandUtils.h"
-#include "CanTypes.h"
-#include "CanId.h"
+#include <universalcan/CommandUtils.h>
+#include <universalcan/CanTypes.h>
+#include <universalcan/CanId.h>
 
 #include <cstring>
 #include <iostream>

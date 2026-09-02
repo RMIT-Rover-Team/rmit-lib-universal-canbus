@@ -13,7 +13,7 @@
 #include <linux/can.h>
 #include <linux/can/raw.h>
 
-#include "GenericCan.h"
+#include <universalcan/GenericCan.h>
 
 #define CAN_REQUEST CAN_RTR_FLAG
 
