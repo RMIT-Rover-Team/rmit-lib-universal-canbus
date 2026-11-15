@@ -1,4 +1,6 @@
-#include "RoverCanMaster.h"
+/** */
+
+#include <universalcan/RoverCanMaster.h>
 #include <universalcan/CommandUtils.h>
 #include <universalcan/CanTypes.h>
 #include <universalcan/CanId.h>
@@ -11,7 +13,7 @@ RoverCanMaster::RoverCanMaster(GenericCan& my_can) : can(my_can) {}
 
 void RoverCanMaster::ping(uint8_t group, uint8_t device) const {
   // printf("Ping\n");
-  Command myCommand;
+  Command command;
 
   // WRITE MSG
   uint16_t canbus_header = HeaderUtils::encode(Header {
@@ -24,7 +26,7 @@ void RoverCanMaster::ping(uint8_t group, uint8_t device) const {
 
 void RoverCanMaster::estop(uint8_t group, uint8_t device) const {
   // printf("Estop\n");
-  Command myCommand;
+  Command command;
 
   // WRITE MSG
   uint16_t canbus_header = HeaderUtils::encode(Header {
@@ -37,7 +39,7 @@ void RoverCanMaster::estop(uint8_t group, uint8_t device) const {
 
 void RoverCanMaster::tx_int8(uint8_t group, uint8_t device, std::span<const int8_t, 8> numbers) const{
   // printf("Tx_int8");
-  Command myCommand;
+  Command command;
 
   // generate header
   uint16_t canbus_header = HeaderUtils::encode(Header {
@@ -48,19 +50,19 @@ void RoverCanMaster::tx_int8(uint8_t group, uint8_t device, std::span<const int8
 
   // generate payload
   for (size_t i = 0; i < 8; i++) {
-    myCommand.addInt8(numbers[i]);
+    command.addInt8(numbers[i]);
   }
 
   can.writeMSG(
     canbus_header,
-    reinterpret_cast<const char*>(myCommand.getBuffer()),
-    myCommand.getBufferLength()
+    reinterpret_cast<const char*>(command.getBuffer()),
+    command.getBufferLength()
   );
 }
 
 void RoverCanMaster::tx_int16(uint8_t group, uint8_t device, std::span<const int16_t, 4> numbers) const {
   // printf("Tx_int16");
-  Command myCommand;
+  Command command;
 
   uint16_t canbus_header = HeaderUtils::encode(Header {
     .group_id = group,
@@ -69,19 +71,19 @@ void RoverCanMaster::tx_int16(uint8_t group, uint8_t device, std::span<const int
   });
 
   for (size_t i = 0; i < 4; i++) {
-    myCommand.addInt16(numbers[i]);
+    command.addInt16(numbers[i]);
   }
 
   can.writeMSG(
     canbus_header,
-    reinterpret_cast<const char*>(myCommand.getBuffer()),
-    myCommand.getBufferLength()
+    reinterpret_cast<const char*>(command.getBuffer()),
+    command.getBufferLength()
   );
 }
 
 void RoverCanMaster::tx_float(uint8_t group, uint8_t device, std::span<const float, 2> numbers) const {
   // printf("Tx_float");
-  Command myCommand;
+  Command command;
 
   uint16_t canbus_header = HeaderUtils::encode(Header {
     .group_id = group,
@@ -90,19 +92,19 @@ void RoverCanMaster::tx_float(uint8_t group, uint8_t device, std::span<const flo
   });
 
   for (size_t i = 0; i < 2; i++) {
-    myCommand.addFloat(numbers[i]);
+    command.addFloat(numbers[i]);
   }
 
   can.writeMSG(
     canbus_header,
-    reinterpret_cast<const char*>(myCommand.getBuffer()),
-    myCommand.getBufferLength()
+    reinterpret_cast<const char*>(command.getBuffer()),
+    command.getBufferLength()
   );
 }
 
 void RoverCanMaster::tx_data(uint8_t group, uint8_t device, std::span<const uint8_t, 8> data) const {
   // printf("Tx_data");
-  Command myCommand;
+  Command command;
 
   uint16_t canbus_header = HeaderUtils::encode(Header {
     .group_id = group,
@@ -111,19 +113,19 @@ void RoverCanMaster::tx_data(uint8_t group, uint8_t device, std::span<const uint
   });
 
   for (size_t i = 0; i < 8; i++) {
-    myCommand.addUInt8(data[i]);
+    command.addUInt8(data[i]);
   }
 
   can.writeMSG(
     canbus_header,
-    reinterpret_cast<const char*>(myCommand.getBuffer()),
-    myCommand.getBufferLength()
+    reinterpret_cast<const char*>(command.getBuffer()),
+    command.getBufferLength()
   );
 }
 
 void RoverCanMaster::tx_data2(uint8_t group, uint8_t device, std::span<const uint8_t, 8> data) const {
   // printf("Tx_data");
-  Command myCommand;
+  Command command;
 
   uint16_t canbus_header = HeaderUtils::encode(Header {
     .group_id = group,
@@ -132,13 +134,13 @@ void RoverCanMaster::tx_data2(uint8_t group, uint8_t device, std::span<const uin
   });
 
   for (size_t i = 0; i < 8; i++) {
-    myCommand.addUInt8(data[i]);
+    command.addUInt8(data[i]);
   }
 
   can.writeMSG(
     canbus_header,
-    reinterpret_cast<const char*>(myCommand.getBuffer()),
-    myCommand.getBufferLength()
+    reinterpret_cast<const char*>(command.getBuffer()),
+    command.getBufferLength()
   );
 }
 

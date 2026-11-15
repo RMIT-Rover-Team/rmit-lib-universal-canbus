@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 #include <gmock/gmock.h>
-#include "RoverCanMaster.h"
-#include "SocketCAN.h"
+#include <universalcan/RoverCanMaster.h>
+#include <universalcan/SocketCAN.h>
 #include <universalcan/CanTypes.h>
 #include <universalcan/CanId.h>
 

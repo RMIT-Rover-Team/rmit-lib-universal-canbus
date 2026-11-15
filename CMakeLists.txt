@@ -22,8 +22,8 @@ target_include_directories(universalcan_core
 )
 
 add_library(universalcan
-    linux/src/RoverCanMaster.cpp
-    linux/src/SocketCAN.cpp
+    linux/src/universalcan/RoverCanMaster.cpp
+    linux/src/universalcan/SocketCAN.cpp
 )
 
 add_library(UniversalCAN::linux ALIAS universalcan)
@@ -34,7 +34,7 @@ target_compile_options(universalcan PRIVATE -Wall -Wextra -Wpedantic)
 target_include_directories(universalcan
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/linux/include>
-        $<INSTALL_INTERFACE:include/universalcan/linux>
+        $<INSTALL_INTERFACE:include>
 )
 target_link_libraries(universalcan
     PUBLIC

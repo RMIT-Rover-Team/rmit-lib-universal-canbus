@@ -5,7 +5,7 @@
 
 #include "ftxui/component/app.hpp"
 
-#include "RoverCanMaster.h"
+#include <universalcan/RoverCanMaster.h>
 #include "ConfigParser.h"
 
 namespace unicanmon::input {

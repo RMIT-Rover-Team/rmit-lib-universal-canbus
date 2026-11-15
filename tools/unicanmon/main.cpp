@@ -8,8 +8,8 @@
 #include "ftxui/dom/elements.hpp"
 #include "ftxui/screen/box.hpp"
 
-#include "RoverCanMaster.h"
-#include "SocketCAN.h"
+#include <universalcan/RoverCanMaster.h>
+#include <universalcan/SocketCAN.h>
 #include "ConfigParser.h"
 #include "Input.h"
 #include "Output.h"

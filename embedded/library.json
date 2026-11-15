@@ -1,14 +1,6 @@
 {
   "name": "UniversalCAN Embedded",
-  "version": "0.1.0",
-  "description": "Embedded CAN protocol and MCP2518FD transport for RMIT Rover devices.",
-  "keywords": [
-    "can",
-    "canbus",
-    "mcp2518fd",
-    "rover",
-    "arduino"
-  ],
+  "version": "3.0.0",
   "homepage": "https://github.com/RMIT-Rover-Team/rmit-lib-universal-canbus",
   "repository": {
     "type": "git",
