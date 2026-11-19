@@ -141,8 +141,8 @@ int main(int argc, char** argv) {
     app.PostEvent(ftxui::Event::Custom);
   };
 
-  master.start_listen_thread();
+  master.start_listen();
   app.Loop(renderer);
-  master.stop_listen_thread();
+  master.stop_listen();
   return 0;
 }

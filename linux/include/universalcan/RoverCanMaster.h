@@ -7,11 +7,9 @@
 #include <span>
 #include <vector>
 #include <functional>
-#include <stdint.h>
+#include <condition_variable>
+#include <set>
 #include <universalcan/GenericCan.h>
-#include <span>
-
-#pragma once
 
 /**
  * @brief Sends commands to Rover CAN slave devices and receives broadcasts
@@ -28,6 +26,7 @@ public:
    * @param can Appropriate CAN Interface. If on Linux, use SocketCanWrapper. If on embedded, use EQUCAN.
    */
   RoverCanMaster(GenericCan &can);
+  ~RoverCanMaster();
 
   /**
    * @brief Sends an ping command to the selected CAN Bus group and device.
@@ -84,16 +83,42 @@ public:
   void (*handle_br_data)(uint8_t, uint8_t, std::span<const uint8_t, 8>);
   void (*handle_br_data2)(uint8_t, uint8_t, std::span<const uint8_t, 8>);
 
-  void start_listen_thread();
-  void stop_listen_thread();
+  void start_listen();
+  void stop_listen();
+  /**
+   * @brief Adds a device to the single heartbeat worker's 500 ms ping cycle.
+   * Duplicate additions have no effect. The worker starts on the first addition.
+   * @param group Group ID, from 0 to 3.
+   * @param device Device ID, from 0 to 31.
+   * @throws std::invalid_argument If either ID is out of range.
+   * @note Start/stop calls may run concurrently. The transport must outlive
+   * this master and support heartbeat writes alongside other CAN operations.
+   */
+  void start_heartbeat(uint8_t group, uint8_t device);
+  /**
+   * @brief Removes a device from the heartbeat cycle; unknown devices are ignored.
+   * Waits for any in-flight heartbeat write before returning. The worker sleeps
+   * when no targets remain and is stopped and joined when the master is destroyed.
+   * @param group Group ID, from 0 to 3.
+   * @param device Device ID, from 0 to 31.
+   * @throws std::invalid_argument If either ID is out of range.
+   * @note Do not call from the transport's writeMSG implementation.
+   */
+  void stop_heartbeat(uint8_t group, uint8_t device);
+
   std::vector<CANFrame> frame_history() const;
   std::function<void()> on_frame_received;
 private:
-  GenericCan &can;
-  std::atomic<bool> listening{false};
-  std::thread listen_worker;
+  GenericCan &can_;
+  std::atomic<bool> listening_{false};
+  std::jthread listen_worker_;
   std::deque<CANFrame> frame_history_;
   mutable std::mutex frame_history_mtx_;
+  std::mutex heartbeat_mtx_;
+  std::condition_variable heartbeat_cv_;
+  std::set<uint16_t> heartbeat_ids_;
+  std::jthread heartbeat_worker_;
 
+  void heartbeat_thread(std::stop_token stop);
   void listen_thread();
 };

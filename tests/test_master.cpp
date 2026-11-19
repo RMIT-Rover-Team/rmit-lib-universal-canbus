@@ -213,10 +213,10 @@ TEST_F(RoverCanMasterTest, ConfigureSocketHardwareFiltersAndRead)
       EXPECT_EQ(data[0], 5);
   };
 
-  master->start_listen_thread();
+  master->start_listen();
 
   std::this_thread::sleep_for(std::chrono::milliseconds(10));
 
-  master->stop_listen_thread();
+  master->stop_listen();
 
 }
