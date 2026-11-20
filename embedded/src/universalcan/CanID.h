@@ -3,9 +3,9 @@
 #include <stdint.h>
 
 struct Header {
-  uint8_t group_id = 0;
-  uint8_t device_id = 0;
-  uint8_t command_id = 0;
+  uint8_t group_id;
+  uint8_t device_id;
+  uint8_t command_id;
 };
 
 namespace HeaderLayout
@@ -36,12 +36,11 @@ namespace HeaderUtils {
 }
 
 [[nodiscard]] constexpr Header decode(uint16_t can_id) noexcept {
-  Header header;
-  header.group_id = (can_id >> 9u) & 0x03;
-  header.device_id = (can_id >> 4u) & 0x1F;
-  header.command_id = can_id & 0x0F;
-
-  return header;
+  return Header{
+    static_cast<uint8_t>((can_id >> 9u) & 0x03),
+    static_cast<uint8_t>((can_id >> 4u) & 0x1F),
+    static_cast<uint8_t>(can_id & 0x0F)
+  };
 }
 
 }  // namespace HeaderUtils
