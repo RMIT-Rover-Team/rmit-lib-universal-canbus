@@ -87,22 +87,22 @@ public:
   void stop_listen();
   /**
    * @brief Adds a device to the single heartbeat worker's 500 ms ping cycle.
-   * Duplicate additions have no effect. The worker starts on the first addition.
+   *        Duplicate additions have no effect. The worker starts on the first addition.
    * @param group Group ID, from 0 to 3.
    * @param device Device ID, from 0 to 31.
    * @throws std::invalid_argument If either ID is out of range.
-   * @note Start/stop calls may run concurrently. The transport must outlive
-   * this master and support heartbeat writes alongside other CAN operations.
+   * @note  Start/stop calls may run concurrently. The transport must outlive
+   *        this master and support heartbeat writes alongside other CAN operations.
    */
   void start_heartbeat(uint8_t group, uint8_t device);
   /**
    * @brief Removes a device from the heartbeat cycle; unknown devices are ignored.
-   * Waits for any in-flight heartbeat write before returning. The worker sleeps
-   * when no targets remain and is stopped and joined when the master is destroyed.
+   *        Waits for any in-flight heartbeat write before returning. The worker sleeps
+   *        when no targets remain and is stopped and joined when the master is destroyed.
    * @param group Group ID, from 0 to 3.
    * @param device Device ID, from 0 to 31.
    * @throws std::invalid_argument If either ID is out of range.
-   * @note Do not call from the transport's writeMSG implementation.
+   * @note  Do not call from the transport's writeMSG implementation.
    */
   void stop_heartbeat(uint8_t group, uint8_t device);
 

@@ -1,5 +1,5 @@
 #include <universalcan/RoverCanSlave.h>
-#include <universalcan/CanId.h>
+#include <universalcan/CanID.h>
 #include <universalcan/CanTypes.h>
 
 #ifdef __AVR__

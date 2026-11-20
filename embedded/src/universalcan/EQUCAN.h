@@ -1,25 +1,32 @@
 #pragma once
 
+#include <CANBus-SOLDERED.h>
 #include <stdint.h>
 #include <universalcan/GenericCan.h>
 
-#define RATCAN_Speed CAN_125KBPS
-#define RATCAN_Datalen CanDataLength //The size of Canbus messages
-#define RATCAN_SPI_CS_PIN 21
-#define RATCAN_SPI_INT_PIN 7
-#define CAN_RTR 0x40000000
+struct EquCanConfig {
+    MCP_BITTIME_SETUP speed = CAN_125KBPS;
+    uint8_t cs_pin = 10;
+    uint8_t interrupt_pin = 7;
+};
+
+constexpr EquCanConfig Config{};
+
+constexpr uint8_t DataLen = CanDataLength;  //canbus message size
+constexpr uint32_t CAN_RTR = 0x40000000;
 
 //#define RATCAN_USEISR
 //#define RATCAN_DEBUG
 
 class EQUCAN: public GenericCan {
     private:
-      int CS_PIN = 21;
-      CANFrame myFrame;
-      int frameQueued = 0;
+      const EquCanConfig config_;
+      CANBus CAN_;
+      CANFrame buffered_frame_{};
+      bool frame_queued_ = false;
 
     public:
-        EQUCAN();
+        explicit EQUCAN(EquCanConfig config = Config);
 
         CANFrame readMSG() override;
         CANFrame readMSGFrom(uint32_t Id, uint32_t Mask) override;

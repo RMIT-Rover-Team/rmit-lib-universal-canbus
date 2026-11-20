@@ -1,2 +1,8 @@
 CompileFlags:
   CompilationDatabase: build
+---
+If:
+  PathMatch: (embedded/.*|examples/.*)
+CompileFlags:
+  # Selected by `pio run -e pico -t compiledb` or the ATmega328P equivalent.
+  CompilationDatabase: .

@@ -8,7 +8,7 @@
 #include <type_traits>
 
 #include <universalcan/CanTypes.h>
-#include <universalcan/CanId.h>
+#include <universalcan/CanID.h>
 
 namespace unicanmon::output {
 namespace {

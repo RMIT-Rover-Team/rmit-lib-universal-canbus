@@ -1,9 +1,11 @@
 #include <stdint.h>
 #include <string.h>
 
-#include <universalcan/EQUCAN.h>
 #include <CANBus-SOLDERED.h>
 #include <SPI.h>
+
+#include <universalcan/EQUCAN.h>
+
 
 volatile bool RECV_FLAG = false;
 void CAN_RECV_ISR(){
@@ -14,20 +16,20 @@ void CAN_CLR_RECV(){
   RECV_FLAG = false;
 }
 
-CANBus CAN(RATCAN_SPI_CS_PIN);
-
-
-EQUCAN::EQUCAN(){
-    while (0 != CAN.begin(RATCAN_Speed)){
+EQUCAN::EQUCAN(EquCanConfig config)
+  : config_(config),
+    CAN_(config_.cs_pin)
+  {
+    while (0 != CAN_.begin(config_.speed)){
       //Serial.println("CAN init fail, retry...");
       delay(100);
     }
 
-    memset(this->myFrame.data,0,RATCAN_Datalen);
+    memset(this->buffered_frame_.data, 0, DataLen);
 
 
     #ifdef RATCAN_USEISR
-    attachInterrupt(digitalPinToInterrupt(RATCAN_SPI_INT_PIN),CAN_RECV_ISR, FALLING);
+    attachInterrupt(digitalPinToInterrupt(config_.interrupt_pin),CAN_RECV_ISR, FALLING);
     #endif
 
     #ifdef RATCAN_DEBUG
@@ -37,9 +39,9 @@ EQUCAN::EQUCAN(){
 }
 
 CANFrame EQUCAN::readMSG(){
-    if (frameQueued){
-        frameQueued = 0;
-        return this->myFrame;
+    if (frame_queued_){
+        frame_queued_ = 0;
+        return this->buffered_frame_;
     }
 
     //Otherwise we wait for a message
@@ -52,7 +54,7 @@ CANFrame EQUCAN::readMSG(){
     }
     CAN_CLR_RECV();
     #else
-    while (CAN_MSGAVAIL != CAN.checkReceive()){
+    while (CAN_MSGAVAIL != CAN_.checkReceive()){
       #ifdef RATCAN_DEBUG
       //Serial.println("Await msg poll");
       #endif
@@ -61,10 +63,10 @@ CANFrame EQUCAN::readMSG(){
     #endif
 
     //Always call readMsgBuf before getCanId
-    CAN.readMsgBuf(&(this->myFrame.can_dlc), (byte*)this->myFrame.data);
-    this->myFrame.can_id = CAN.getCanId();
+    CAN_.readMsgBuf(&(this->buffered_frame_.can_dlc), (byte*)this->buffered_frame_.data);
+    this->buffered_frame_.can_id = CAN_.getCanId();
 
-    return this->myFrame;
+    return this->buffered_frame_;
 }
 
 CANFrame EQUCAN::readMSGFrom(uint32_t Id, uint32_t Mask){
@@ -72,10 +74,10 @@ CANFrame EQUCAN::readMSGFrom(uint32_t Id, uint32_t Mask){
 }
 
 CANFrame EQUCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
-  if (frameQueued){
-    if ((this->myFrame.can_id & Mask) == (Id & Mask)){
-      frameQueued = 0;
-      return this->myFrame;
+  if (frame_queued_){
+    if ((this->buffered_frame_.can_id & Mask) == (Id & Mask)){
+      frame_queued_ = 0;
+      return this->buffered_frame_;
     }
   }
 
@@ -94,7 +96,7 @@ CANFrame EQUCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
     }
     CAN_CLR_RECV();
     #else
-    while (CAN_MSGAVAIL != CAN.checkReceive()){
+    while (CAN_MSGAVAIL != CAN_.checkReceive()){
       #ifdef RATCAN_DEBUG
       Serial.println("Await msg Poll");
       #endif
@@ -115,8 +117,8 @@ CANFrame EQUCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
     }
 
     //Always call readMsgBuf before getCanId
-    CAN.readMsgBuf(&(newFrame.can_dlc), (byte*)newFrame.data);
-    newFrame.can_id = CAN.getCanId();
+    CAN_.readMsgBuf(&(newFrame.can_dlc), (byte*)newFrame.data);
+    newFrame.can_id = CAN_.getCanId();
 
     #ifdef RATCAN_DEBUG
       Serial.print("Got Response from "); //Serial.print(newFrame.can_id);
@@ -145,14 +147,14 @@ CANFrame EQUCAN::readMSGFrom(uint32_t Id, uint32_t Mask, uint32_t timeout_ms){
 
 int EQUCAN::writeMSG(uint32_t IdAndFlags, const char* data, uint8_t length){
     //Serial.println("Write to " + String(IdAndFlags));
-    CAN.sendMsgBuf(IdAndFlags, 0, 0, CANFD::len2dlc(length), (const uint8_t*)data, true);
+    CAN_.sendMsgBuf(IdAndFlags, 0, 0, CANFD::len2dlc(length), (const uint8_t*)data, true);
     //CAN_CLR_RECV();
     return 1;
 }
 
 int EQUCAN::writeMSG_RTR(uint32_t IdAndFlags, const char* data, uint8_t length){
     //Serial.println("Write to " + String(IdAndFlags));
-    CAN.sendMsgBuf(IdAndFlags, 0, 1, CANFD::len2dlc(length), (const uint8_t*)data, true);
+    CAN_.sendMsgBuf(IdAndFlags, 0, 1, CANFD::len2dlc(length), (const uint8_t*)data, true);
     //CAN_CLR_RECV();
     return 1;
 }
@@ -160,14 +162,14 @@ int EQUCAN::writeMSG_RTR(uint32_t IdAndFlags, const char* data, uint8_t length){
 bool EQUCAN::available(){
   //Check if a message exists
 
-  if (frameQueued){
+  if (frame_queued_){
     return true;
   }
 
   #ifdef RATCAN_USEISR
   return RECV_FLAG;
   #else
-  return (CAN_MSGAVAIL == CAN.checkReceive()) ? 1: 0;
+  return (CAN_MSGAVAIL == CAN_.checkReceive()) ? 1: 0;
   #endif
 }
 
@@ -177,27 +179,27 @@ bool EQUCAN::availableFrom(uint32_t Id, uint32_t Mask){
 
   #ifdef RATCAN_USEISR
   if (RECV_FLAG){
-    CAN.readMsgBuf(&(myFrame.can_dlc), myFrame.data);
-    myFrame.can_id = CAN.getCanId();
+    CAN_.readMsgBuf(&(buffered_frame_.can_dlc), buffered_frame_.data);
+    buffered_frame_.can_id = CAN_.getCanId();
     RECV_FLAG = false;
 
-    if ((myFrame.can_id & Mask) == (Id & Mask)){
-      frameQueued = 1;
+    if ((buffered_frame_.can_id & Mask) == (Id & Mask)){
+      frame_queued_ = 1;
       return true;
     }
   }
 
   #else
 
-  if (CAN_MSGAVAIL == CAN.checkReceive()){
-    CAN.readMsgBuf(&(myFrame.can_dlc), (byte*)myFrame.data);
-    myFrame.can_id = CAN.getCanId();
+  if (CAN_MSGAVAIL == CAN_.checkReceive()){
+    CAN_.readMsgBuf(&(buffered_frame_.can_dlc), (byte*)buffered_frame_.data);
+    buffered_frame_.can_id = CAN_.getCanId();
 
 
 
-    if ((myFrame.can_id & Mask) == (Id & Mask)){
+    if ((buffered_frame_.can_id & Mask) == (Id & Mask)){
       //Serial.println("Avail check");
-      frameQueued = 1;
+      frame_queued_ = 1;
       return true;
     }
 
@@ -210,7 +212,7 @@ bool EQUCAN::availableFrom(uint32_t Id, uint32_t Mask){
 }
 
 void EQUCAN::clearBuffer(){
-  frameQueued = 0;
+  frame_queued_ = 0;
 }
 
 EQUCAN::~EQUCAN(){
@@ -226,9 +228,9 @@ bool EQUCAN::set_socket_filter(
     return false;
   }
 
-  const byte previousMode = CAN.getMode();
+  const byte previousMode = CAN_.getMode();
 
-  if (CAN.__setMode(CAN_CONFIGURATION_MODE) != 0) {
+  if (CAN_.__setMode(CAN_CONFIGURATION_MODE) != 0) {
     return false;
   }
 
@@ -240,7 +242,7 @@ bool EQUCAN::set_socket_filter(
       break;
     }
 
-    if (CAN.init_Filt_Mask(
+    if (CAN_.init_Filt_Mask(
             static_cast<uint8_t>(i),
             0,
             can_ids[i],
@@ -250,6 +252,6 @@ bool EQUCAN::set_socket_filter(
     }
 }
 
-  CAN.__setMode(previousMode);
+  CAN_.__setMode(previousMode);
   return successful;
 }
