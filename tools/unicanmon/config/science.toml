@@ -1,0 +1,56 @@
+name = "Excavator"
+version = "3.02"
+
+[[commands]]
+name = "ping"
+command = "p"
+description = "Check whether the excavator is alive"
+
+[[commands]]
+name = "estop"
+command = "e"
+description = "Emergency stop all actuators on the board"
+
+[[commands]]
+name = "move-drill-height"
+command = "txint16 2 0 <speed>"
+aliases = "dh <speed>"
+description = "Move the drill vertically"
+
+[[commands]]
+name = "move-microscope-height"
+command = "txint16 2 1 <speed>"
+aliases = "mh <speed>"
+description = "Move the microscope vertically"
+
+[[commands]]
+name = "move-microscope-lateral"
+command = "txint16 2 2 <speed>"
+aliases = "ml <speed>"
+description = "Move the microscope laterally"
+
+# [[commands]]
+# name = "drill-on (NOT IMPLEMENTED YET)"
+# command = "txint16 2 3 <drill-speed>"
+
+[[commands]]
+name = "set-heater-status"
+command = "txint8 2 4 <0 or 1>"
+aliases = "h <0 or 1>"
+description = "Turn the heater off or on"
+
+[[aliases]]
+command = "dh"
+expands_to = "txint16 2 0"
+
+[[aliases]]
+command = "mh"
+expands_to = "txint16 2 1"
+
+[[aliases]]
+command = "ml"
+expands_to = "txint16 2 2"
+
+[[aliases]]
+command = "h"
+expands_to = "txint8 2 4"
