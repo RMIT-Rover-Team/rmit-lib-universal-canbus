@@ -76,12 +76,18 @@ public:
    */
   void tx_data2(uint8_t group, uint8_t device, std::span<const uint8_t, 8> data) const;
 
-  void (*handle_ping)(uint8_t, uint8_t);
-  void (*handle_br_int8)(uint8_t, uint8_t, std::span<const int8_t, 8>);
-  void (*handle_br_int16)(uint8_t, uint8_t, std::span<const int16_t, 4>);
-  void (*handle_br_float)(uint8_t, uint8_t, std::span<const float, 2>);
-  void (*handle_br_data)(uint8_t, uint8_t, std::span<const uint8_t, 8>);
-  void (*handle_br_data2)(uint8_t, uint8_t, std::span<const uint8_t, 8>);
+  void (*handle_ping)(uint8_t, uint8_t) =
+      [](uint8_t, uint8_t) {};
+  void (*handle_br_int8)(uint8_t, uint8_t, std::span<const int8_t, 8>) =
+      [](uint8_t, uint8_t, std::span<const int8_t, 8>) {};
+  void (*handle_br_int16)(uint8_t, uint8_t, std::span<const int16_t, 4>) =
+      [](uint8_t, uint8_t, std::span<const int16_t, 4>) {};
+  void (*handle_br_float)(uint8_t, uint8_t, std::span<const float, 2>) =
+      [](uint8_t, uint8_t, std::span<const float, 2>) {};
+  void (*handle_br_data)(uint8_t, uint8_t, std::span<const uint8_t, 8>) =
+      [](uint8_t, uint8_t, std::span<const uint8_t, 8>) {};
+  void (*handle_br_data2)(uint8_t, uint8_t, std::span<const uint8_t, 8>) =
+      [](uint8_t, uint8_t, std::span<const uint8_t, 8>) {};
 
   void start_listen();
   void stop_listen();
