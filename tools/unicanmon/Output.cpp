@@ -60,7 +60,7 @@ std::optional<std::string> parse_br_output(const CANFrame& frame) {
   const char* command_name = nullptr;
   std::optional<std::string> parsed_data;
 
-  switch (static_cast<CommandID>(header.command_id)) {
+  switch (static_cast<CommandID::Value>(header.command_id)) {
     case CommandID::TxInt8:
       command_name = "TXINT8";
       parsed_data = parse_can_data<int8_t>(frame.data, frame.can_dlc);

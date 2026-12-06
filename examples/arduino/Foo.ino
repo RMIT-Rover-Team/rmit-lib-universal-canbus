@@ -10,27 +10,23 @@
 #include <universalcan/EQUCAN.h>
 #include <universalcan/RoverCanSlave.h>
 
-namespace {
-
 // This node's address on the bus.
-constexpr uint8_t GroupId = 1;
-constexpr uint8_t DeviceId = 1;
+static constexpr uint8_t GroupId = 1;
+static constexpr uint8_t DeviceId = 1;
 
 // Handlers are plain function pointers, so they reach the slave through here.
-RoverCanSlave* can_slave = nullptr;
+static RoverCanSlave* can_slave = nullptr;
 
-void on_ping() {
+static void on_ping() {
   Serial.println(F("ping"));
 }
 
-void on_tx_int8(uint8_t device_id, const int8_t values[8]) {
+static void on_tx_int8(uint8_t device_id, const int8_t values[8]) {
   Serial.print(F("tx_int8 for device "));
   Serial.println(device_id);
 
   can_slave->br_int8(GroupId, DeviceId, values);
 }
-
-}  // namespace
 
 void setup() {
   Serial.begin(9600);

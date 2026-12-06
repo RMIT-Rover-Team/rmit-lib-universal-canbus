@@ -1,19 +1,26 @@
 #pragma once
 
-enum class PayloadID {
+#include <stdint.h>
+
+namespace PayloadID {
+enum Value : uint8_t {
   ArmEndEffector,
   Science,
   Excavator,
   Gimbal,
   PDB,
 };
+}  // namespace PayloadID
 
-enum class GroupID{
+namespace GroupID {
+enum Value : uint8_t {
   Onboard = 0x0,
   Payload = 0x2,
 };
+}  // namespace GroupID
 
-enum class CommandID {
+namespace CommandID {
+enum Value : uint8_t {
   Ping    = 0x0,
   EStop   = 0x1,
   TxInt8  = 0x2,
@@ -25,5 +32,6 @@ enum class CommandID {
   BrInt16 = 0xB,
   BrFloat = 0xC,
   BrData  = 0xD,
-  BrData2 = 0XE,
+  BrData2 = 0xE,
 };
+}  // namespace CommandID

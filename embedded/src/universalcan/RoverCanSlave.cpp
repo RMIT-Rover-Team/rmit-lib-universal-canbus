@@ -39,7 +39,7 @@ void RoverCanSlave::dispatch(const CANFrame& frame) {
         static_cast<uint16_t>(frame.can_id & HeaderMask::NoMask)
     );
 
-    const CommandID command = static_cast<CommandID>(header.command_id);
+    const CommandID::Value command = static_cast<CommandID::Value>(header.command_id);
 
     if (command == CommandID::Ping) {
         (*handle_ping)();
